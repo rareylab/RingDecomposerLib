@@ -426,11 +426,9 @@ void RDL_findTransitiveClosure(RDL_URFinfo *uInfo)
   unsigned i,j,k,l;
   RDL_stack* dfs_stack;
   char* visited;
-  unsigned cc_id;
-  unsigned **cc;
-  unsigned *cc_size;
   unsigned u, v;
   unsigned *elements;
+  unsigned cc_start;
   unsigned next_free_element;
   unsigned *curr_elem;
 
@@ -440,20 +438,20 @@ void RDL_findTransitiveClosure(RDL_URFinfo *uInfo)
     visited = malloc(uInfo->nofProtos[i] * sizeof(*visited));
     memset(visited, 0, uInfo->nofProtos[i] * sizeof(*visited));
 
-    cc_id = 0;
-    cc = malloc(uInfo->nofProtos[i] * sizeof(*cc));
-    cc_size = malloc(uInfo->nofProtos[i] * sizeof(*cc_size));
+    /*
+     * every prototype is added exactly once to elements, the elements
+     * of a connected component are stored contiguously
+     */
     elements = malloc(uInfo->nofProtos[i] * sizeof(*elements));
     next_free_element = 0;
 
     /*
      * perform a DFS search on the URF relations
-     * and collect the connected components
+     * to find the connected components
      */
     for(j = 0; j < uInfo->nofProtos[i]; ++j) {
       if (!visited[j]) {
-        cc[cc_id] = malloc(uInfo->nofProtos[i] * sizeof(**cc));
-        cc_size[cc_id] = 0;
+        cc_start = next_free_element;
 
         elements[next_free_element] = j;
         RDL_stack_push(dfs_stack, &(elements[next_free_element]));
@@ -463,10 +461,6 @@ void RDL_findTransitiveClosure(RDL_URFinfo *uInfo)
           curr_elem = RDL_stack_top(dfs_stack);
           k = *curr_elem;
           RDL_stack_pop(dfs_stack);
-
-          /* save the connected components */
-          cc[cc_id][cc_size[cc_id]] = k;
-          ++cc_size[cc_id];
 
           for (l = 0; l < uInfo->nofProtos[i]; ++l) {
             if (!visited[l] && uInfo->URFrel[i][k][l]) {
@@ -478,27 +472,22 @@ void RDL_findTransitiveClosure(RDL_URFinfo *uInfo)
           }
         }
 
-        ++cc_id;
-      }
-    }
-
-    /* every pair inside a CC is URF related */
-    for(j = 0; j < cc_id; ++j) {
-      for (k = 0; k < cc_size[j]; ++k) {
-        for (l = k+1; l < cc_size[j]; ++l) {
-          u = cc[j][k];
-          v = cc[j][l];
-          uInfo->URFrel[i][u][v] = 1;
-          uInfo->URFrel[i][v][u] = 1;
+        /*
+         * the connected component is elements[cc_start, next_free_element),
+         * every pair inside it is URF related. This only connects visited
+         * prototypes, so it doesn't affect the search for the next components.
+         */
+        for (k = cc_start; k < next_free_element; ++k) {
+          for (l = k+1; l < next_free_element; ++l) {
+            u = elements[k];
+            v = elements[l];
+            uInfo->URFrel[i][u][v] = 1;
+            uInfo->URFrel[i][v][u] = 1;
+          }
         }
       }
     }
 
-    for(j = 0; j < cc_id; ++j) {
-      free(cc[j]);
-    }
-    free(cc);
-    free(cc_size);
     free(visited);
     free(elements);
   }
