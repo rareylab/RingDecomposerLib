@@ -29,10 +29,11 @@
 RDL_URFinfo *RDL_initUrfInfo(RDL_cfURF *RCFs, RDL_graph *graph)
 {
   RDL_URFinfo *urfInfo;
-  char ***URFrel;
+  unsigned char ***URFrel;
   unsigned numOfWeights = 1;
   unsigned *numOfProtos;
-  unsigned i, j, k, currWeight, currIdx;
+  unsigned i, j, currWeight, currIdx;
+  size_t rowSize;
   urfInfo = malloc(sizeof(*urfInfo));
 
   /* count number of different weights occuring*/
@@ -64,28 +65,17 @@ RDL_URFinfo *RDL_initUrfInfo(RDL_cfURF *RCFs, RDL_graph *graph)
     ++numOfProtos[currIdx];
   }
 
-   /*allocate everything*/
+  /*allocate everything, one zero initialized bit matrix per weight*/
   URFrel = malloc(numOfWeights * sizeof(*URFrel));
   for(i=0; i<numOfWeights; ++i)
   {
+    rowSize = RDL_URFREL_ROW_SIZE(numOfProtos[i]);
     URFrel[i] = malloc(numOfProtos[i] * sizeof(*URFrel[i]));
-    /* compute the size in size_t, numOfProtos[i]^2 overflows unsigned for >= 2^16 protos */
-    *URFrel[i] = malloc((size_t)numOfProtos[i] * numOfProtos[i] * sizeof(**URFrel[i]));
+    /* calloc multiplies in size_t, the size can exceed the range of unsigned */
+    *URFrel[i] = calloc(numOfProtos[i], rowSize * sizeof(**URFrel[i]));
     for(j=1; j<numOfProtos[i]; ++j)
     {
-      URFrel[i][j] = URFrel[i][j-1] + numOfProtos[i];
-    }
-  }
-
-  /*initialize with zeros*/
-  for(i=0; i<numOfWeights; ++i)
-  {
-    for(j=0; j<numOfProtos[i]; ++j)
-    {
-      for(k=0; k<numOfProtos[i]; ++k)
-      {
-        URFrel[i][j][k] = 0;
-      }
+      URFrel[i][j] = URFrel[i][j-1] + rowSize;
     }
   }
 
@@ -115,13 +105,35 @@ void RDL_deleteURFInfo(RDL_URFinfo *uInfo)
   free(uInfo);
 }
 
+unsigned RDL_nextURFrelated(const unsigned char *row, unsigned start, unsigned nofProtos)
+{
+  unsigned idx = start;
+
+  while (idx < nofProtos) {
+    if (!(row[idx / 8] >> (idx % 8))) {
+      /* no more bits in this byte, continue with the next one that isn't empty */
+      idx = (idx / 8 + 1) * 8;
+      while (idx < nofProtos && !row[idx / 8]) {
+        idx += 8;
+      }
+    }
+    else if ((row[idx / 8] >> (idx % 8)) & 1) {
+      return idx;
+    }
+    else {
+      ++idx;
+    }
+  }
+
+  return nofProtos;
+}
+
 /** returns the number of URFs. */
 unsigned RDL_countURFs(RDL_URFinfo *uInfo)
 {
   unsigned URFRelCount=0, weightIdx, i, j;
   char **alreadyInURF; /*for each weight: an array storing if a RCF is already
                         part of a URF*/
-  char increase;
 
   alreadyInURF = malloc(uInfo->nofWeights * sizeof(*alreadyInURF));
   for(i=0; i<uInfo->nofWeights; ++i)
@@ -141,23 +153,17 @@ unsigned RDL_countURFs(RDL_URFinfo *uInfo)
   {
     for(i=0; i<uInfo->nofProtos[weightIdx]; ++i)
     {
-      if(alreadyInURF[weightIdx][i] == 1 || uInfo->URFrel[weightIdx][i][i] == 0)
+      if(alreadyInURF[weightIdx][i] == 1 || !RDL_URFREL_GET(uInfo, weightIdx, i, i))
       {
         continue;
       }
-      increase = 0;
-      for(j=i; j<uInfo->nofProtos[weightIdx]; ++j)
+      /* i is related to itself (checked above), so this is a new URF */
+      for(j=i; j<uInfo->nofProtos[weightIdx];
+          j=RDL_nextURFrelated(uInfo->URFrel[weightIdx][i], j+1, uInfo->nofProtos[weightIdx]))
       {
-        if(uInfo->URFrel[weightIdx][i][j] == 1)
-        {
-          alreadyInURF[weightIdx][j] = 1;
-          if(increase == 0)
-          {
-            ++URFRelCount;
-            increase = 1;
-          }
-        }
+        alreadyInURF[weightIdx][j] = 1;
       }
+      ++URFRelCount;
     }
   }
 
@@ -233,18 +239,16 @@ void RDL_fillURFs(RDL_URFinfo *uInfo, RDL_cfURF *CFs)
     for(j=0; j<uInfo->nofProtos[i]; ++j)
     {
       /*if this family is not already part of a URF*/
-      if((uInfo->URFrel[i][j][j] == 1) && (alreadyInURF[i][j] == 0))
+      if(RDL_URFREL_GET(uInfo, i, j, j) && (alreadyInURF[i][j] == 0))
       {
-        for(k=j; k<uInfo->nofProtos[i]; ++k)
+        for(k=j; k<uInfo->nofProtos[i];
+            k=RDL_nextURFrelated(uInfo->URFrel[i][j], k+1, uInfo->nofProtos[i]))
         {
-          if(uInfo->URFrel[i][j][k] == 1)
-          {
-            /*add to current URF the CFs with the given Idx*/
-            RDL_addRCFtoURF(RDL_idxWeight(uInfo,i,k),currURFIdx,
-                            nofRCFs[currURFIdx],URFs,CFs);
-            ++nofRCFs[currURFIdx];
-            alreadyInURF[i][k] = 1;
-          }
+          /*add to current URF the CFs with the given Idx*/
+          RDL_addRCFtoURF(RDL_idxWeight(uInfo,i,k),currURFIdx,
+                          nofRCFs[currURFIdx],URFs,CFs);
+          ++nofRCFs[currURFIdx];
+          alreadyInURF[i][k] = 1;
         }
         ++currURFIdx;
       }

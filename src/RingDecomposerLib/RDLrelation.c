@@ -90,7 +90,7 @@ void RDL_checkDependencies(RDL_cfURF *RCFs, RDL_graph *graph, RDL_URFinfo *uInfo
     /*if only 0, 1 or 2 families exist, they are all relevant and independent*/
     for(i=0; i<uInfo->nofWeights; ++i) {
       for(j=0; j<uInfo->nofProtos[i]; ++j) {
-        uInfo->URFrel[i][j][j] = 1; /*URF-related to itself*/
+        RDL_URFREL_SET(uInfo, i, j, j); /*URF-related to itself*/
       }
     }
     for(i=0; i<RCFs->nofFams; ++i) {
@@ -160,7 +160,7 @@ void RDL_checkDependencies(RDL_cfURF *RCFs, RDL_graph *graph, RDL_URFinfo *uInfo
       ++currentRelevantCyclesSize;
 
       RCFs->fams[index]->mark = 1;
-      uInfo->URFrel[i][j][j] = 1; /*URF-related to itself*/
+      RDL_URFREL_SET(uInfo, i, j, j); /*URF-related to itself*/
 
       /* make a copy for adding the equal sized cycles */
       compressedCycleWithEqualAdded = malloc(compressedSize * sizeof(*compressedCycleWithEqualAdded));
@@ -199,8 +199,8 @@ void RDL_checkDependencies(RDL_cfURF *RCFs, RDL_graph *graph, RDL_URFinfo *uInfo
              * (after adding smaller cycles) => those cycles fulfill URF condition 1 (equal size)
              * and also condition 3 (depended on each other and smaller cycles)
              */
-            uInfo->URFrel[i][j][relevantCyclesMap[k]] = 1;
-            uInfo->URFrel[i][relevantCyclesMap[k]][j] = 1;
+            RDL_URFREL_SET(uInfo, i, j, relevantCyclesMap[k]);
+            RDL_URFREL_SET(uInfo, i, relevantCyclesMap[k], j);
           }
         }
 
@@ -342,11 +342,32 @@ static void make_edge_list(
   *edge_list = realloc(*edge_list, *edge_list_size * sizeof(**edge_list));
 }
 
+/* returns 1 if the two sorted edge lists have an edge in common, 0 otherwise */
+static int share_edge(const unsigned *edges1, unsigned size1,
+    const unsigned *edges2, unsigned size2)
+{
+  unsigned idx1 = 0, idx2 = 0;
+
+  while (idx1 < size1 && idx2 < size2) {
+    if (edges1[idx1] < edges2[idx2]) {
+      ++idx1;
+    }
+    else if (edges1[idx1] > edges2[idx2]) {
+      ++idx2;
+    }
+    else {
+      return 1;
+    }
+  }
+
+  return 0;
+}
+
 /** checks the previously 'marked as potentially URF-related' RCFs for edges
 that they have in common which proves that they are URF-related. */
 void RDL_checkEdges(RDL_cfURF *RCFs, RDL_graph *graph, RDL_URFinfo *uInfo, RDL_sPathInfo* spi)
 {
-  unsigned i,j,k,shared, list_idx1, list_idx2;
+  unsigned i,j,k;
   char *edges; /*arrays of {0,1}^m that can store a set of edges with entries
   being 1 if the edge is contained and 0 otherwise*/
 
@@ -364,45 +385,30 @@ void RDL_checkEdges(RDL_cfURF *RCFs, RDL_graph *graph, RDL_URFinfo *uInfo, RDL_s
       edge_list_size[j] = 0;
     }
     for(j=0; j<uInfo->nofProtos[i]; ++j) {
-      for(k=j+1; k<uInfo->nofProtos[i]; ++k) /*since matrix is symmetric: only
-                                              look into top right half*/
+      /* find entries which indicate potential URF-relations, since matrix is
+       * symmetric: only look into top right half */
+      for(k=RDL_nextURFrelated(uInfo->URFrel[i][j], j+1, uInfo->nofProtos[i]);
+          k<uInfo->nofProtos[i];
+          k=RDL_nextURFrelated(uInfo->URFrel[i][j], k+1, uInfo->nofProtos[i]))
       {
-        if(uInfo->URFrel[i][j][k] == 1) /*find entries which indicate potential
-                                        URF-relations*/
-        {
-          /* calculate the edge lists only if necessary */
-          if (edge_list[j] == NULL) {
-            make_edge_list(&edge_list[j], &edge_list_size[j], edges,
-                graph, RCFs->fams[RDL_idxWeights(uInfo,i,j)], spi);
-          }
-          if (edge_list[k] == NULL) {
-            make_edge_list(&edge_list[k], &edge_list_size[k], edges,
-                graph, RCFs->fams[RDL_idxWeights(uInfo,i,k)], spi);
-          }
+        /* calculate the edge lists only if necessary */
+        if (edge_list[j] == NULL) {
+          make_edge_list(&edge_list[j], &edge_list_size[j], edges,
+              graph, RCFs->fams[RDL_idxWeights(uInfo,i,j)], spi);
+        }
+        if (edge_list[k] == NULL) {
+          make_edge_list(&edge_list[k], &edge_list_size[k], edges,
+              graph, RCFs->fams[RDL_idxWeights(uInfo,i,k)], spi);
+        }
 
-          shared = 0;
-          list_idx1 = list_idx2 = 0;
-          while (list_idx1 < edge_list_size[j] && list_idx2 < edge_list_size[k] && !shared) {
-            if (edge_list[j][list_idx1] < edge_list[k][list_idx2]) {
-              ++list_idx1;
-            }
-            else if (edge_list[j][list_idx1] > edge_list[k][list_idx2]) {
-              ++list_idx2;
-            }
-            else {
-             shared = 1;
-            }
-          }
-
-          /* if shared edge, relation is confirmed */
-          if (shared) {
-            uInfo->URFrel[i][j][k] = 1;
-            uInfo->URFrel[i][k][j] = 1;
-          }
-          else {
-            uInfo->URFrel[i][j][k] = 0;
-            uInfo->URFrel[i][k][j] = 0;
-          }
+        /* if shared edge, relation is confirmed */
+        if (share_edge(edge_list[j], edge_list_size[j], edge_list[k], edge_list_size[k])) {
+          RDL_URFREL_SET(uInfo, i, j, k);
+          RDL_URFREL_SET(uInfo, i, k, j);
+        }
+        else {
+          RDL_URFREL_CLEAR(uInfo, i, j, k);
+          RDL_URFREL_CLEAR(uInfo, i, k, j);
         }
       }
     }
@@ -462,8 +468,10 @@ void RDL_findTransitiveClosure(RDL_URFinfo *uInfo)
           k = *curr_elem;
           RDL_stack_pop(dfs_stack);
 
-          for (l = 0; l < uInfo->nofProtos[i]; ++l) {
-            if (!visited[l] && uInfo->URFrel[i][k][l]) {
+          for (l = RDL_nextURFrelated(uInfo->URFrel[i][k], 0, uInfo->nofProtos[i]);
+              l < uInfo->nofProtos[i];
+              l = RDL_nextURFrelated(uInfo->URFrel[i][k], l+1, uInfo->nofProtos[i])) {
+            if (!visited[l]) {
               visited[l] = 1;
               elements[next_free_element] = l;
               RDL_stack_push(dfs_stack, &(elements[next_free_element]));
@@ -481,8 +489,8 @@ void RDL_findTransitiveClosure(RDL_URFinfo *uInfo)
           for (l = k+1; l < next_free_element; ++l) {
             u = elements[k];
             v = elements[l];
-            uInfo->URFrel[i][u][v] = 1;
-            uInfo->URFrel[i][v][u] = 1;
+            RDL_URFREL_SET(uInfo, i, u, v);
+            RDL_URFREL_SET(uInfo, i, v, u);
           }
         }
       }
