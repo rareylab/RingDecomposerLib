@@ -69,7 +69,8 @@ RDL_URFinfo *RDL_initUrfInfo(RDL_cfURF *RCFs, RDL_graph *graph)
   for(i=0; i<numOfWeights; ++i)
   {
     URFrel[i] = malloc(numOfProtos[i] * sizeof(*URFrel[i]));
-    *URFrel[i] = malloc(numOfProtos[i] * numOfProtos[i] * sizeof(**URFrel[i]));
+    /* compute the size in size_t, numOfProtos[i]^2 overflows unsigned for >= 2^16 protos */
+    *URFrel[i] = malloc((size_t)numOfProtos[i] * numOfProtos[i] * sizeof(**URFrel[i]));
     for(j=1; j<numOfProtos[i]; ++j)
     {
       URFrel[i][j] = URFrel[i][j-1] + numOfProtos[i];
