@@ -8,3 +8,8 @@ endfunction()
 
 build_test("${SHARED_TEST}" "${SHARED_LIBRARY}")
 build_test("${STATIC_TEST}" "${STATIC_LIBRARY}")
+
+# stress test with the complete graph K_n (see TestCompleteGraph.c)
+add_executable(TestCompleteGraph TestCompleteGraph.c)
+set_property(TARGET TestCompleteGraph PROPERTY C_STANDARD 90)
+target_link_libraries(TestCompleteGraph "${STATIC_LIBRARY}")
