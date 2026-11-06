@@ -322,5 +322,21 @@ class RDLTestMeta(type):
 # strange syntax for python2/python3 compatibility
 RDLTest = RDLTestMeta(str('RDLTest'), (unittest.TestCase,), {})
 
+
+class RDLLimitTest(unittest.TestCase):
+    # K_6 has C(6, 3) = 20 cycle prototypes (all triangles)
+    edges = [(i, j) for i in range(6) for j in range(i + 1, 6)]
+
+    def test_limit_not_exceeded(self):
+        for limit in (0, 20):
+            data = py_rdl.Calculator.get_calculated_result(
+                self.edges, max_prototypes=limit)
+            self.assertEqual(data.get_nof_urf(), 20)
+
+    def test_limit_exceeded(self):
+        self.assertRaises(py_rdl.RDLError,
+                          py_rdl.Calculator.get_calculated_result,
+                          self.edges, max_prototypes=19)
+
 if __name__ == '__main__':
     unittest.main()

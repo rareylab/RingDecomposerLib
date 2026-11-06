@@ -171,6 +171,24 @@ RDL_API
 RDL_data *RDL_calculate(RDL_graph *input_graph);
 
 /**
+ * @brief Calculates the \ref RDL_data structure of the given graph and returns it,
+ * but fails if a ring system has too many cycle prototypes.
+ * @param input_graph The graph for calculation.
+ * @param max_prototypes maximum number of cycle prototypes per ring system
+ * (biconnected component), `0` means no limit
+ * @return pointer to the \ref RDL_data containing the calculation result, `NULL` on failure
+ * or if the number of cycle prototypes of a ring system exceeds `max_prototypes`
+ * @note The URF calculation needs memory and time quadratic in the number of
+ * cycle prototypes per ring system. Use this function to reject pathological graphs
+ * (e.g. very dense ring systems) early instead of running out of memory.
+ * @note The \ref RDL_graph has to be an undirected graph.
+ * @note Takes ownership of the \ref RDL_graph, if calculation is successful!
+ * @see RDL_calculate (same as `RDL_calculateWithLimit(input_graph, 0)`)
+ */
+RDL_API
+RDL_data *RDL_calculateWithLimit(RDL_graph *input_graph, unsigned max_prototypes);
+
+/**
  * @brief Deletes \ref RDL_data from memory, including the \ref RDL_graph.
  * @param data pointer to the \ref RDL_data that is going to be deleted
  * @note also deletes the associated \ref RDL_graph

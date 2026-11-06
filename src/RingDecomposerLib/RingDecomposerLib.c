@@ -68,6 +68,12 @@ unsigned RDL_addUEdge(RDL_graph *gra, RDL_node from, RDL_node to)
 /* public, the calculation routine */
 RDL_data *RDL_calculate(RDL_graph *gra)
 {
+  return RDL_calculateWithLimit(gra, 0);
+}
+
+/* public, the calculation routine with a limit on the cycle prototypes */
+RDL_data *RDL_calculateWithLimit(RDL_graph *gra, unsigned max_prototypes)
+{
   RDL_data *data;
   unsigned i, j, k, urf_index, rcf_index;
   unsigned nof_relevant_fams, nof_relevant_fams_sum;
@@ -103,7 +109,15 @@ RDL_data *RDL_calculate(RDL_graph *gra)
     data->spiPerBCC[i] = RDL_AllPairsShortestPaths(data->bccGraphs->bcc_graphs[i]);
     /* calculate RCFs with Vismara's algortihm */
     data->CFsPerBCC[i] = RDL_findCycleFams(data->bccGraphs->bcc_graphs[i], data->spiPerBCC[i]);
-    /* this can fail if the BCC is to large */
+    /* the URF relation needs memory quadratic in the number of prototypes */
+    if (data->CFsPerBCC[i] && max_prototypes > 0
+        && data->CFsPerBCC[i]->nofFams > max_prototypes) {
+      RDL_outputFunc(RDL_ERROR, "Ring system has %u cycle prototypes, "
+          "more than the limit of %u!\n", data->CFsPerBCC[i]->nofFams, max_prototypes);
+      RDL_deleteCycleFams(data->CFsPerBCC[i]);
+      data->CFsPerBCC[i] = NULL;
+    }
+    /* this fails if the BCC is too large */
     if (!data->CFsPerBCC[i]) {
       /* delete families and APSP information UPTO current index */
       for (j = 0; j < i; ++j) {
