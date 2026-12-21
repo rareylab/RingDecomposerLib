@@ -82,6 +82,27 @@ jobs:
         working-directory: build
         run: ctest -C Release --output-on-failure --parallel 1 -L large --no-tests=error
 
+  sanitizers:
+    name: AddressSanitizer + UBSan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Debug build: keeps the assertions, -O1 for acceptable speed
+      - name: Configure
+        env:
+          CC: gcc
+          CFLAGS: -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_MINIMAL_EXAMPLE=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      # includes the detection of memory leaks (LeakSanitizer)
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure --parallel 4
+
   rdkit-benchmark:
     name: RDKit benchmark
     # pinned: RDKit from apt must match the Boost version it was built against
