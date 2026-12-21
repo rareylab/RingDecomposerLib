@@ -36,10 +36,11 @@ jobs:
             compiler: gcc
             cc: gcc
             python: "3.x"
-          - os: macos-latest
-            compiler: clang
-            cc: clang
-            python: "3.x"
+          # Skip Python wrapper on macOS (as macOS runners are sparse...)
+          # - os: macos-latest
+          #   compiler: clang
+          #   cc: clang
+          #   python: "3.x"
           - os: windows-latest
             compiler: msvc
             cc: ""
