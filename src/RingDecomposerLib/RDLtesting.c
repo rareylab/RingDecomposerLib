@@ -1574,6 +1574,35 @@ static unsigned RDL_getRCFFromCycle(const RDL_cycle *cycle)
   return cycle->rcf;
 }
 
+/* number of connected components, by merging the components of each edge */
+static unsigned RDL_countComponents(const RDL_graph* graph)
+{
+  unsigned *component;
+  unsigned idx1, idx2, from, to, nof_components = graph->V;
+
+  component = malloc(graph->V * sizeof(*component));
+  for (idx1 = 0; idx1 < graph->V; ++idx1) {
+    component[idx1] = idx1;
+  }
+
+  for (idx1 = 0; idx1 < graph->E; ++idx1) {
+    from = component[graph->edges[idx1][0]];
+    to = component[graph->edges[idx1][1]];
+    if (from != to) {
+      for (idx2 = 0; idx2 < graph->V; ++idx2) {
+        if (component[idx2] == from) {
+          component[idx2] = to;
+        }
+      }
+      --nof_components;
+    }
+  }
+
+  free(component);
+
+  return nof_components;
+}
+
 int RDL_checkConsistency(const RDL_data* data)
 {
   unsigned nof_urf, idx1, nof_edges, nof_nodes,
@@ -1594,7 +1623,8 @@ int RDL_checkConsistency(const RDL_data* data)
   }
 
   nof_nodes = graph->V;
-  z = nof_edges - nof_nodes + 1;
+  /* cyclomatic number, the graph may be unconnected */
+  z = nof_edges - nof_nodes + RDL_countComponents(graph);
   graph_connected = RDL_checkGraphConnected(data->graph);
 
   /* there must be an URF if cyclomatic number != 0 */
@@ -1655,12 +1685,12 @@ int RDL_checkConsistency(const RDL_data* data)
     fprintf(stderr, "RCP results successful!\n");
   }
 
-  /* verify RDL_getSSSR for connected graphs (correct size) */
+  /* verify RDL_getSSSR (correct size) */
   nof_cycles1 = RDL_getSSSR(data, &cycle_array1);
 
-  if (graph_connected && nof_cycles1 != z) {
+  if (nof_cycles1 != z) {
     fprintf(stderr, "unexpected SSSR size, z = %u, size = %u!\n",
-        data->graph->E - data->graph->V + 1, nof_cycles1);
+        z, nof_cycles1);
     result = 1;
   }
   RDL_deleteCycles(cycle_array1, nof_cycles1);
