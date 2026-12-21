@@ -113,6 +113,27 @@ typedef struct RDL_stackElement {
     unsigned curr_bcc;
 } RDL_stackElement;
 
+/*
+ * NOTE: the exponential runtime of the validation is intentional!
+ *
+ * The validation is a direct implementation of the definition of the URFs
+ * (Kolodzik et al. 2012), deliberately orthogonal to the algorithm used in
+ * the library. Two relevant cycles C1 and C2 are pairwise URF-related, if
+ *   1. |C1| == |C2|
+ *   2. C1 and C2 share at least one edge
+ *   3. there is a set of strictly smaller relevant cycles, such that the
+ *      symmetric difference of C1 and all cycles in this set is C2
+ * and the URFs are the classes of the transitive closure of this relation.
+ *
+ * Property 3 is checked by enumerating all subsets of the smaller cycles.
+ * This could be solved in polynomial time with gaussian elimination, but
+ * that's what the library does (see RDL_checkDependencies in RDLrelation.c).
+ * A validation based on the same idea could contain the same mistakes and
+ * confirm wrong results, so please don't "optimize" it that way.
+ *
+ * Furthermore, the validation works on all relevant cycles, while the
+ * library only looks at the prototypes of the relevant cycle families.
+ */
 int RDL_check_property3(const char* start_bonds,
                         unsigned start_bonds_size,
                         const char* ring2_bonds,
