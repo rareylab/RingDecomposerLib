@@ -228,6 +228,17 @@ class RDLTestMeta(type):
                 if z:
                     self.assertTrue(rcs)
                 self.assertEqual(len(rcs), data.get_nof_relevant_cycles())
+                # the family indices must match those of the single families
+                def key_urf(cycle):
+                    return (frozenset(cycle.edges), cycle.urf.index)
+                def key_rcf(cycle):
+                    return (frozenset(cycle.edges), cycle.rcf.index)
+                self.assertEqual(set(key_urf(c) for c in rcs),
+                                 set(key_urf(c) for urf in data
+                                     for c in data.get_relevant_cycles_for_urf(urf)))
+                self.assertEqual(set(key_rcf(c) for c in rcs),
+                                 set(key_rcf(c) for rcf in data.rcfs
+                                     for c in data.get_relevant_cycles_for_rcf(rcf)))
                 sum = 0
                 for urf in data:
                     urf_rc = list(data.get_relevant_cycles_for_urf(urf))
