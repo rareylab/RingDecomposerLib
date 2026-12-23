@@ -47,6 +47,7 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <ratio>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -155,9 +156,8 @@ bool analyze_molecule(
   // end timing construction & calcuation
   end = std::chrono::high_resolution_clock::now();
 
-  unsigned long long calculation_time =
-      std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-  double calculation_time_mean = static_cast<double>(calculation_time) / repeats;
+  double calculation_time_mean =
+      std::chrono::duration<double, std::micro>(end - start).count() / repeats;
 
   // construct new graph & calculate (for later calculations)
   RingDecomposerLib::RDL_graph* graph =
@@ -201,9 +201,8 @@ bool analyze_molecule(
   // end timing node and edge query
   end = std::chrono::high_resolution_clock::now();
 
-  unsigned long long nodes_edges_time =
-      std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-  double nodes_edges_time_mean = static_cast<double>(nodes_edges_time) / repeats;
+  double nodes_edges_time_mean =
+      std::chrono::duration<double, std::micro>(end - start).count() / repeats;
 
   if (RingDecomposerLib::RDL_getNofRC(data) == RingDecomposerLib::RDL_INVALID_RESULT) {
     std::cerr << "FATAL: invalid result for " << name << std::endl;
@@ -218,9 +217,8 @@ bool analyze_molecule(
   // end timing calculate nofRC
   end = std::chrono::high_resolution_clock::now();
 
-  unsigned long long nof_rc_time =
-      std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-  double nof_rc_time_mean = static_cast<double>(nof_rc_time) / repeats;
+  double nof_rc_time_mean =
+      std::chrono::duration<double, std::micro>(end - start).count() / repeats;
 
 
   RingDecomposerLib::RDL_cycle** rcp_cycles;
@@ -241,9 +239,8 @@ bool analyze_molecule(
   // end timing get RCPs
   end = std::chrono::high_resolution_clock::now();
 
-  unsigned long long rcp_time =
-      std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-  double rcp_time_mean = static_cast<double>(rcp_time) / repeats;
+  double rcp_time_mean =
+      std::chrono::duration<double, std::micro>(end - start).count() / repeats;
 
   RingDecomposerLib::RDL_cycle** basis_cycles;
   unsigned nof_basis = RingDecomposerLib::RDL_getSSSR(data, &basis_cycles);
@@ -263,13 +260,11 @@ bool analyze_molecule(
   // end timing get sssr
   end = std::chrono::high_resolution_clock::now();
 
-  unsigned long long basis_time =
-      std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-  double basis_time_mean = static_cast<double>(basis_time) / repeats;
+  double basis_time_mean =
+      std::chrono::duration<double, std::micro>(end - start).count() / repeats;
 
 
-  unsigned long long rc_time = 0ul;
-  double rc_time_mean;
+  double rc_time_mean = 0.0;
 
   if (rc) {
     unsigned long long rc_count = 0ul;
@@ -307,13 +302,14 @@ bool analyze_molecule(
     // end timing get RCs
     end = std::chrono::high_resolution_clock::now();
 
-    rc_time =
-        std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
+    rc_time_mean =
+        std::chrono::duration<double, std::micro>(end - start).count() / repeats;
   }
-  rc_time_mean = static_cast<double>(rc_time) / repeats;
 
+  // mean times in microseconds
   std::cout << "datapoint;"
       << name << ";"
+      << std::fixed << std::setprecision(3)
       << calculation_time_mean << ";"
       << nodes_edges_time_mean << ";"
       << nof_rc_time_mean << ";"
