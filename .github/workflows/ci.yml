@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.os }} / ${{ matrix.compiler }}${{ matrix.python && format(' / python {0}', matrix.python) || '' }}${{ matrix.large_tests && ' / large tests' || '' }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            compiler: gcc
+            cc: gcc
+            # stress tests, need about 5 GB RAM each
+            large_tests: true
+          - os: ubuntu-latest
+            compiler: clang
+            cc: clang
+          - os: macos-latest
+            compiler: clang
+            cc: clang
+          - os: windows-latest
+            compiler: msvc
+            cc: ""
+          # Python wrapper: oldest supported and newest Python on Linux,
+          # newest on macOS and Windows
+          - os: ubuntu-latest
+            compiler: gcc
+            cc: gcc
+            python: "3.11"
+          - os: ubuntu-latest
+            compiler: gcc
+            cc: gcc
+            python: "3.x"
+          # Skip Python wrapper on macOS (as macOS runners are sparse...)
+          # - os: macos-latest
+          #   compiler: clang
+          #   cc: clang
+          #   python: "3.x"
+          - os: windows-latest
+            compiler: msvc
+            cc: ""
+            python: "3.x"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        if: matrix.python
+        id: python
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install Python build dependencies
+        if: matrix.python
+        run: python -m pip install cython setuptools
+
+      - name: Configure
+        shell: bash
+        env:
+          CC: ${{ matrix.cc }}
+          PYTHON_OPTIONS: ${{ matrix.python && format('-DBUILD_PYTHON_WRAPPER=ON -DPYTHON_EXECUTABLE={0}', steps.python.outputs.python-path) || '' }}
+          LARGE_TESTS: ${{ matrix.large_tests && 'ON' || 'OFF' }}
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_MINIMAL_EXAMPLE=ON -DBUILD_LARGE_TESTS=$LARGE_TESTS $PYTHON_OPTIONS
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        working-directory: build
+        run: ctest -C Release --output-on-failure --parallel 4 -LE large
+
+      # one at a time because of the memory consumption
+      - name: Large tests
+        if: matrix.large_tests
+        working-directory: build
+        run: ctest -C Release --output-on-failure --parallel 1 -L large --no-tests=error
+
+  sanitizers:
+    name: AddressSanitizer + UBSan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Debug build: keeps the assertions, -O1 for acceptable speed
+      - name: Configure
+        env:
+          CC: gcc
+          CFLAGS: -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_MINIMAL_EXAMPLE=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      # includes the detection of memory leaks (LeakSanitizer)
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure --parallel 4
+
+  rdkit-benchmark:
+    name: RDKit benchmark
+    # pinned: RDKit from apt must match the Boost version it was built against
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install RDKit and Boost
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librdkit-dev libboost-program-options-dev
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_RDKIT_BENCHMARK=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run benchmark
+        run: |
+          printf '%s\n' 'c1ccccc1 benzene' 'c1ccc2ccccc2c1 naphthalene' \
+            'C1C2CC3CC1CC(C2)C3 adamantane' 'C12C3C4C1C5C2C3C45 cubane' > smoke.smi
+          build/src/RDKitBenchmark/RDKitBenchmark_static -i smoke.smi -r 1 --rc

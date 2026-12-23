@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.1)
-project(RingDecomposerLib VERSION 1.1.3)
+cmake_minimum_required (VERSION 3.5...3.28)
+project (RingDecomposerLib VERSION 1.1.3)
 
 enable_testing()
 
@@ -10,6 +10,9 @@ option(BUILD_MINIMAL_EXAMPLE "Build minimal example" OFF)
 
 # external options -- build our RDKit testing tool
 option(BUILD_RDKIT_BENCHMARK "Build the Benchmark with RDKit" OFF)
+
+# external options -- register memory-intensive tests (several GB RAM)
+option(BUILD_LARGE_TESTS "Register large stress tests (ctest -L large)" OFF)
 
 # external options -- build python wrapper
 option(BUILD_PYTHON_WRAPPER "Build python wrapper" OFF)

@@ -23,3 +23,12 @@ if(PYTHON AND BUILD_PYTHON_WRAPPER)
     )
   endforeach()
 endif()
+
+# K_74 has 64,824 and K_75 has 67,525 cycle prototypes of weight 3,
+# just below and above 2^16.
+if(BUILD_LARGE_TESTS)
+  foreach(n 74 75)
+    add_test(NAME "test_complete_graph_${n}" COMMAND TestCompleteGraph "${n}")
+    set_tests_properties("test_complete_graph_${n}" PROPERTIES LABELS large)
+  endforeach()
+endif()
