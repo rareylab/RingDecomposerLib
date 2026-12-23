@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    name: ${{ matrix.os }} / ${{ matrix.compiler }}${{ matrix.python && format(' / python {0}', matrix.python) || '' }}
+    name: ${{ matrix.os }} / ${{ matrix.compiler }}${{ matrix.python && format(' / python {0}', matrix.python) || '' }}${{ matrix.large_tests && ' / large tests' || '' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -17,6 +17,8 @@ jobs:
           - os: ubuntu-latest
             compiler: gcc
             cc: gcc
+            # stress tests, need about 5 GB RAM each
+            large_tests: true
           - os: ubuntu-latest
             compiler: clang
             cc: clang
@@ -64,14 +66,21 @@ jobs:
         env:
           CC: ${{ matrix.cc }}
           PYTHON_OPTIONS: ${{ matrix.python && format('-DBUILD_PYTHON_WRAPPER=ON -DPYTHON_EXECUTABLE={0}', steps.python.outputs.python-path) || '' }}
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_MINIMAL_EXAMPLE=ON $PYTHON_OPTIONS
+          LARGE_TESTS: ${{ matrix.large_tests && 'ON' || 'OFF' }}
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_MINIMAL_EXAMPLE=ON -DBUILD_LARGE_TESTS=$LARGE_TESTS $PYTHON_OPTIONS
 
       - name: Build
         run: cmake --build build --config Release --parallel
 
       - name: Test
         working-directory: build
-        run: ctest -C Release --output-on-failure --parallel 4
+        run: ctest -C Release --output-on-failure --parallel 4 -LE large
+
+      # one at a time because of the memory consumption
+      - name: Large tests
+        if: matrix.large_tests
+        working-directory: build
+        run: ctest -C Release --output-on-failure --parallel 1 -L large --no-tests=error
 
   rdkit-benchmark:
     name: RDKit benchmark
