@@ -180,10 +180,11 @@ deprecated.
 Usage
 -----
 
-The input is a single `.dimacs` file or a directory. For a directory,
-all `.dimacs` files in it are processed, sorted by name.
+The input is a single `.dimacs` file, a directory or a complete graph
+`K<n>` with `n` nodes (e.g. `K70`), which is generated in memory. For a
+directory, all `.dimacs` files in it are processed, sorted by name.
 
-    RDLBenchmark -i <file.dimacs or directory> -r <number of repeats> [--rc]
+    RDLBenchmark -i <file.dimacs, directory or K<n>> -r <number of repeats> [--rc]
 
 To run the benchmark on molecules, convert a SMILES (`.smi`) or
 SDF (`.sdf`) file to a directory of `.dimacs` files first:

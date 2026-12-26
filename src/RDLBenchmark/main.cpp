@@ -25,10 +25,12 @@
  *
  * Start the tool with
  *
- *     RDLBenchmark -i <filename or directory> -r <number of repeats> [--rc]
+ *     RDLBenchmark -i <filename, directory or K<n>> -r <number of repeats> [--rc]
  *
- * The input must be a file in DIMACS format (.dimacs) or a directory.
+ * The input must be a file in DIMACS format (.dimacs), a directory or
+ * the complete graph K<n> with n nodes (e.g. K70), generated in memory.
  * For a directory, all .dimacs files in it are processed, sorted by name.
+ * An existing file or directory takes precedence over K<n>.
  * Use mols_to_dimacs.py to convert SMILES or SDF files to such a directory.
  * Number of repeats specifies the number of times the benchmark
  * is executed. The last parameter is an optional flag.
@@ -47,6 +49,7 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <ratio>
 #include <string>
 #include <system_error>
@@ -65,7 +68,8 @@ options::variables_map parseCommandLine(int argc, char **argv) {
   options::options_description desc("Allowed options");
   desc.add_options()
       ("input,i", options::value<std::string>(),
-          "Input .dimacs file or directory with .dimacs files.")
+          "Input .dimacs file, directory with .dimacs files or complete "
+          "graph K<n> with n nodes (e.g. K70).")
       ("repeats,r", options::value<unsigned>(),
           "Number of benchmark repeats")
       ("rc", "calculate relevant cycles")
@@ -363,6 +367,17 @@ bool analyze_molecule(
   return true;
 }
 
+void print_error_result()
+{
+  std::cout << datapoint_header << std::endl;
+  std::cout << "datapoint;$ERROR" << std::endl;
+  std::cout << separator << std::endl;
+
+  std::cout << characterization_header << std::endl;
+  std::cout << "characterization;$ERROR" << std::endl;
+  std::cout << separator << std::endl;
+}
+
 int read_and_analyze_dimacsfile(
     const std::string& input,
     unsigned repeats,
@@ -378,14 +393,65 @@ int read_and_analyze_dimacsfile(
   }
 
   if (!success) {
-    std::cout << datapoint_header << std::endl;
-    std::cout << "datapoint;$ERROR" << std::endl;
-    std::cout << separator << std::endl;
+    print_error_result();
+    return EXIT_FAILURE;
+  }
 
-    std::cout << characterization_header << std::endl;
-    std::cout << "characterization;$ERROR" << std::endl;
-    std::cout << separator << std::endl;
+  return EXIT_SUCCESS;
+}
 
+// "K<n>" (or "k<n>") with n >= 1: number of nodes of a complete graph, else 0
+unsigned parse_complete_graph(const std::string& input)
+{
+  unsigned long n = 0;
+
+  if (input.size() < 2 || (input[0] != 'K' && input[0] != 'k')) {
+    return 0;
+  }
+  for (std::string::size_type i = 1; i < input.size(); ++i) {
+    if (!std::isdigit(static_cast<unsigned char>(input[i]))) {
+      return 0;
+    }
+    n = 10 * n + static_cast<unsigned long>(input[i] - '0');
+    // n * (n - 1) / 2 edges must fit into unsigned
+    if (n > 65536) {
+      return 0;
+    }
+  }
+
+  return static_cast<unsigned>(n);
+}
+
+int analyze_complete_graph(
+    unsigned n,
+    unsigned repeats,
+    bool rc)
+{
+  // edges with 1-based nodes, as read from a .dimacs file
+  unsigned nof_edges = static_cast<unsigned>(static_cast<unsigned long>(n) * (n - 1) / 2);
+  std::unique_ptr<RingDecomposerLib::RDL_edge[]> edges(
+      new RingDecomposerLib::RDL_edge[nof_edges > 0 ? nof_edges : 1]);
+  unsigned e = 0;
+  for (unsigned i = 1; i <= n; ++i) {
+    for (unsigned j = i + 1; j <= n; ++j) {
+      edges[e][0] = i;
+      edges[e][1] = j;
+      ++e;
+    }
+  }
+
+  std::string name = "K" + std::to_string(n);
+  RingDecomposerLib::RDL_DimacsGraph graph;
+  graph.edges = edges.get();
+  graph.cycles = NULL;
+  graph.sorted_cycles = NULL;
+  graph.nof_edges = nof_edges;
+  graph.nof_nodes = n;
+  graph.nof_cycles = 0;
+  graph.name = &name[0];
+
+  if (!analyze_molecule(graph, repeats, rc)) {
+    print_error_result();
     return EXIT_FAILURE;
   }
 
@@ -443,16 +509,23 @@ int analyze_molecules(
     unsigned repeats,
     bool rc)
 {
-  std::error_code error;
+  // only for the overloads that don't throw: if the status of the input
+  // can't be determined, it is neither a directory nor an existing file
+  std::error_code ignored_error;
+  unsigned complete_graph_size = 0;
 
-  if (std::filesystem::is_directory(input, error)) {
+  if (std::filesystem::is_directory(input, ignored_error)) {
     return read_and_analyze_directory(input, repeats, rc);
   }
   else if (is_dimacsfile(input)) {
     return read_and_analyze_dimacsfile(input, repeats, rc);
   }
+  else if (!std::filesystem::exists(input, ignored_error)
+      && (complete_graph_size = parse_complete_graph(input)) > 0) {
+    return analyze_complete_graph(complete_graph_size, repeats, rc);
+  }
   else {
-    std::cerr << "input is neither a directory nor a .dimacs file: "
+    std::cerr << "input is neither a directory, a .dimacs file nor K<n>: "
         << input << std::endl;
     return EXIT_FAILURE;
   }
