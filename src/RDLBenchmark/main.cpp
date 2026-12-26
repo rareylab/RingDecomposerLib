@@ -25,7 +25,7 @@
  *
  * Start the tool with
  *
- *     RDKitURF -i <filename> -r <rumber of repeats> [--rc]
+ *     RDLBenchmark -i <filename> -r <rumber of repeats> [--rc]
  *
  * The input file must be in SMILES, SDF or DIMCAS format.
  * Number of repeats specifies the number of times the benchmark

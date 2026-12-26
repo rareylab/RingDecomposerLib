@@ -60,7 +60,7 @@ if(BUILD_MINIMAL_EXAMPLE)
 endif()
 
 if(BUILD_RDKIT_BENCHMARK)
-  add_subdirectory("${SOURCE_DIR}/RDKitBenchmark")
+  add_subdirectory("${SOURCE_DIR}/RDLBenchmark")
 endif()
 
 if(BUILD_PYTHON_WRAPPER)
