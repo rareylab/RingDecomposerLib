@@ -34,6 +34,7 @@ cdef extern from "RingDecomposerLib.h":
     const unsigned RDL_DUPLICATE_EDGE
 
     RDL_data *RDL_calculate(RDL_graph *)
+    RDL_data *RDL_calculateWithLimit(RDL_graph *, unsigned)
     void RDL_deleteData(RDL_data *)
     void RDL_deleteGraph(RDL_graph *)
     unsigned RDL_getNofURF(const RDL_data *)

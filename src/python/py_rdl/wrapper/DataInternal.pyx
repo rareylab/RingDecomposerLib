@@ -108,13 +108,17 @@ cdef class DataInternal:
                 # this is an error because wanna catch this before
                 raise RDLError('Internal error, tried to add edge twice!')
 
-    cpdef calculate(self):
+    cpdef calculate(self, unsigned max_prototypes=0):
         """
         Actual calculation.
+
+        max_prototypes: maximum number of cycle prototypes per
+        ring system, 0 means no limit
         """
         if self._c_rdl_graph is NULL:
             raise RDLError('No graph specified!')
-        self._c_rdl_data = RDL_calculate(self._c_rdl_graph)
+        self._c_rdl_data = RDL_calculateWithLimit(self._c_rdl_graph,
+                                                  max_prototypes)
         if not self.is_calculated():
             raise RDLError('Calculation failed!')
 

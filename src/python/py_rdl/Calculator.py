@@ -64,13 +64,15 @@ class Calculator():
         self.set_graph(graph)
 
     @classmethod
-    def get_calculated_result_for_graph(cls, graph):
+    def get_calculated_result_for_graph(cls, graph, max_prototypes=0):
         """
         Calculate the ring topologies for a Graph
         and return the results.
+
+        max_prototypes: see calculate()
         """
         urf_data = cls(graph)
-        urf_data.calculate()
+        urf_data.calculate(max_prototypes)
         return urf_data
 
     @classmethod
@@ -79,7 +81,8 @@ class Calculator():
                               get_node_1=operator.itemgetter(0),
                               get_node_2=operator.itemgetter(1),
                               get_node_id=lambda x: x,
-                              get_edge_id=lambda x: x):
+                              get_edge_id=lambda x: x,
+                              max_prototypes=0):
         """
         Calculate the ring topologies and return the results.
 
@@ -88,6 +91,7 @@ class Calculator():
         get_node_2: function retrieving the second node of an edge
         get_node_id: function for retrieving node identifier
         get_edge_id: function for retrieving edge identifier
+        max_prototypes: see calculate()
         returns the calculated Calculator
 
         This @classmethod creates a new Graph.
@@ -102,7 +106,7 @@ class Calculator():
         """
         graph = Graph.from_edges(edge_iterable, get_node_1,
             get_node_2, get_node_id, get_edge_id)
-        return cls.get_calculated_result_for_graph(graph)
+        return cls.get_calculated_result_for_graph(graph, max_prototypes)
 
     def set_graph(self, graph):
         """
@@ -154,10 +158,15 @@ class Calculator():
             rs = Ringsystem(i, nodes, edges)
             self.ringsystems.append(rs)
 
-    def calculate(self):
+    def calculate(self, max_prototypes=0):
         """
         Calculate results for the graph datastructure.
         raises RDLError, if the calculation fails
+
+        max_prototypes: maximum number of cycle prototypes per
+        ring system (0 means no limit). The calculation needs memory
+        quadratic in this number, the calculation fails if any
+        ring system has more prototypes.
 
         When creating a Calculator object with the
         @classmethod provided
@@ -165,7 +174,7 @@ class Calculator():
         calling this function
         is not necessary.
         """
-        self._data_internal.calculate()
+        self._data_internal.calculate(max_prototypes)
         self._convert_urfs()
         self._convert_rcfs()
         self._convert_rs()
