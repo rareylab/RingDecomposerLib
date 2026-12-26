@@ -1,0 +1,12 @@
+c tree (edges, but no rings)
+c found with mutation testing of the library by Claude Code
+c manually inspected by FF on 2026-12-23
+c origin: constructed: tree with 6 nodes
+c tests: edge queries (URFs/RCFs containing an edge) without any ring system
+c relevant cycles: independent brute force enumeration (not NAOMI)
+p edge 6 5 0
+e 1 2
+e 2 3
+e 2 4
+e 4 5
+e 5 6

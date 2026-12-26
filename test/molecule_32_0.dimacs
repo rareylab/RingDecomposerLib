@@ -1,0 +1,72 @@
+c CID 51706
+c hydrochloride with three ring systems
+c found with mutation testing of the library by Claude Code
+c manually inspected by FF on 2026-12-23
+c origin: PubChem CID 51706 (complete molecule with hydrogen atoms),
+c   all chemical information removed
+c tests: RDL_checkGraphConnected and RDL_tarjanBCC, several ring systems
+c relevant cycles: independent brute force enumeration (not NAOMI)
+p edge 41 43 4
+e 1 21
+e 3 8
+e 3 9
+e 3 10
+e 3 29
+e 4 12
+e 4 14
+e 4 15
+e 5 6
+e 5 7
+e 5 8
+e 5 22
+e 6 7
+e 6 23
+e 6 24
+e 7 25
+e 7 26
+e 8 27
+e 8 28
+e 9 11
+e 9 30
+e 9 31
+e 10 13
+e 10 32
+e 10 33
+e 11 12
+e 11 34
+e 11 35
+e 12 13
+e 13 36
+e 14 16
+e 14 18
+e 15 17
+e 15 37
+e 16 17
+e 16 19
+e 17 38
+e 18 20
+e 18 39
+e 19 21
+e 19 40
+e 20 21
+e 20 41
+r 1 3 5 6
+r 1 3 5 7
+r 1 3 6 7
+r 2 5 4 14
+r 2 5 4 15
+r 2 5 14 16
+r 2 5 15 17
+r 2 5 16 17
+r 3 6 3 9
+r 3 6 3 10
+r 3 6 9 11
+r 3 6 10 13
+r 3 6 11 12
+r 3 6 12 13
+r 4 6 14 16
+r 4 6 14 18
+r 4 6 16 19
+r 4 6 18 20
+r 4 6 19 21
+r 4 6 20 21

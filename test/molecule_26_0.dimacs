@@ -1,0 +1,5 @@
+c unconnected graph without rings (two paths and an isolated node)
+p edge 6 3 0
+e 1 2
+e 2 3
+e 4 5
