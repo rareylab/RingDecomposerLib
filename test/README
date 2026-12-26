@@ -25,3 +25,19 @@ molecules from the PubChem (https://pubchem.ncbi.nlm.nih.gov/)
 (SID and CID given in test files).
 All chemical information (bond type, element)
 was removed.
+
+molecule_26_0 and the following files were added later, most of them
+found with mutation testing of the library: each of them detects at least
+one modification of the library code that no other test file detects.
+Their comment lines give the origin of each graph and what it tests.
+Their rings are not from NAOMI but from an independent brute force
+enumeration of the relevant cycles (shares no code with the library).
+Software and data used for these files:
+- nauty 2.8.8 (geng, https://pallini.di.uniroma1.it/), to generate
+  all biconnected graphs of a given size
+- RDKit 2023.09.3 (https://www.rdkit.org/), to extract the ring systems
+  (biconnected components) of PubChem molecules; the nodes of these
+  topological abstractions are in the order of the canonical SMILES of
+  the ring system
+- PubChem Compound, downloaded in December 2026; files with complete
+  molecules keep the atom and bond order of the PubChem SDF

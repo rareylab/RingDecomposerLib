@@ -1,0 +1,135 @@
+c 4x4 torus grid (hypercube Q_4)
+c found with mutation testing of the library by Claude Code
+c manually inspected by FF on 2026-12-23
+c origin: constructed: 4x4 grid with periodic boundaries, nodes and edges shuffled
+c tests: RDL_countURFs and RDL_fillURFs, many families of the same weight
+c relevant cycles: independent brute force enumeration (not NAOMI)
+p edge 16 32 24
+e 12 2
+e 4 16
+e 15 11
+e 7 11
+e 10 2
+e 11 9
+e 9 12
+e 1 8
+e 5 4
+e 10 9
+e 6 14
+e 3 6
+e 3 16
+e 2 5
+e 7 8
+e 1 13
+e 7 13
+e 3 10
+e 12 15
+e 1 16
+e 8 3
+e 9 8
+e 13 15
+e 14 10
+e 2 16
+e 14 11
+e 4 13
+e 12 1
+e 14 5
+e 4 6
+e 15 5
+e 7 6
+r 1 4 1 8
+r 1 4 7 8
+r 1 4 1 13
+r 1 4 7 13
+r 2 4 1 8
+r 2 4 3 16
+r 2 4 1 16
+r 2 4 8 3
+r 3 4 9 12
+r 3 4 1 8
+r 3 4 9 8
+r 3 4 12 1
+r 4 4 4 16
+r 4 4 1 13
+r 4 4 1 16
+r 4 4 4 13
+r 5 4 12 2
+r 5 4 1 16
+r 5 4 2 16
+r 5 4 12 1
+r 6 4 1 13
+r 6 4 12 15
+r 6 4 13 15
+r 6 4 12 1
+r 7 4 12 2
+r 7 4 10 2
+r 7 4 9 12
+r 7 4 10 9
+r 8 4 10 2
+r 8 4 3 16
+r 8 4 3 10
+r 8 4 2 16
+r 9 4 4 16
+r 9 4 5 4
+r 9 4 2 5
+r 9 4 2 16
+r 10 4 10 2
+r 10 4 2 5
+r 10 4 14 10
+r 10 4 14 5
+r 11 4 12 2
+r 11 4 2 5
+r 11 4 12 15
+r 11 4 15 5
+r 12 4 6 14
+r 12 4 3 6
+r 12 4 3 10
+r 12 4 14 10
+r 13 4 4 16
+r 13 4 3 6
+r 13 4 3 16
+r 13 4 4 6
+r 14 4 3 6
+r 14 4 7 8
+r 14 4 8 3
+r 14 4 7 6
+r 15 4 10 9
+r 15 4 3 10
+r 15 4 8 3
+r 15 4 9 8
+r 16 4 5 4
+r 16 4 6 14
+r 16 4 14 5
+r 16 4 4 6
+r 17 4 5 4
+r 17 4 13 15
+r 17 4 4 13
+r 17 4 15 5
+r 18 4 7 13
+r 18 4 4 13
+r 18 4 4 6
+r 18 4 7 6
+r 19 4 15 11
+r 19 4 14 11
+r 19 4 14 5
+r 19 4 15 5
+r 20 4 7 11
+r 20 4 6 14
+r 20 4 14 11
+r 20 4 7 6
+r 21 4 15 11
+r 21 4 7 11
+r 21 4 7 13
+r 21 4 13 15
+r 22 4 7 11
+r 22 4 11 9
+r 22 4 7 8
+r 22 4 9 8
+r 23 4 15 11
+r 23 4 11 9
+r 23 4 9 12
+r 23 4 12 15
+r 24 4 11 9
+r 24 4 10 9
+r 24 4 14 10
+r 24 4 14 11

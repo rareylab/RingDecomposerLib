@@ -18,6 +18,10 @@ if (PYTHON AND BUILD_PYTHON_WRAPPER)
     endforeach()
 endif()
 
+# K_20 has C(20, 3) = 1,140 cycle prototypes of weight 3 (each one an URF),
+# more than 64 odd cycle families in one BCC
+add_test(NAME "test_complete_graph_20" COMMAND TestCompleteGraph 20)
+
 # K_74 has 64,824 and K_75 has 67,525 cycle prototypes of weight 3,
 # just below and above 2^16.
 if(BUILD_LARGE_TESTS)

@@ -1,0 +1,88 @@
+c rare graph with 10 nodes
+c found with mutation testing of the library by Claude Code
+c manually inspected by FF on 2026-12-23
+c origin: generated with geng (nauty 2.8.8), all biconnected graphs
+c   with 10 nodes and maximal degree 4,
+c   graph6 (before renumbering): I?ovD`[V?
+c tests: RDL_checkEdges, URF relation has to be removed in both directions
+c   (otherwise two URFs are merged by the transitive closure)
+c relevant cycles: independent brute force enumeration (not NAOMI)
+p edge 10 18 15
+e 1 9
+e 10 3
+e 5 9
+e 4 5
+e 8 10
+e 6 4
+e 1 3
+e 6 5
+e 10 2
+e 10 6
+e 8 2
+e 1 8
+e 4 7
+e 2 4
+e 7 9
+e 3 7
+e 8 6
+e 5 2
+r 1 3 8 10
+r 1 3 10 2
+r 1 3 8 2
+r 2 3 4 5
+r 2 3 2 4
+r 2 3 5 2
+r 3 3 4 5
+r 3 3 6 4
+r 3 3 6 5
+r 4 3 8 10
+r 4 3 10 6
+r 4 3 8 6
+r 5 4 10 3
+r 5 4 8 10
+r 5 4 1 3
+r 5 4 1 8
+r 6 4 1 9
+r 6 4 1 3
+r 6 4 7 9
+r 6 4 3 7
+r 7 4 6 4
+r 7 4 10 2
+r 7 4 10 6
+r 7 4 2 4
+r 8 4 6 4
+r 8 4 8 2
+r 8 4 2 4
+r 8 4 8 6
+r 9 4 6 5
+r 9 4 10 2
+r 9 4 10 6
+r 9 4 5 2
+r 10 4 6 5
+r 10 4 8 2
+r 10 4 8 6
+r 10 4 5 2
+r 11 4 5 9
+r 11 4 4 5
+r 11 4 4 7
+r 11 4 7 9
+r 12 5 1 9
+r 12 5 5 9
+r 12 5 8 2
+r 12 5 1 8
+r 12 5 5 2
+r 13 5 1 9
+r 13 5 5 9
+r 13 5 6 5
+r 13 5 1 8
+r 13 5 8 6
+r 14 5 10 3
+r 14 5 10 2
+r 14 5 4 7
+r 14 5 2 4
+r 14 5 3 7
+r 15 5 10 3
+r 15 5 6 4
+r 15 5 10 6
+r 15 5 4 7
+r 15 5 3 7

@@ -1,0 +1,64 @@
+c CID 20823
+c disodium salt with two ring systems
+c found with mutation testing of the library by Claude Code
+c manually inspected by FF on 2026-12-23
+c origin: PubChem CID 20823 (complete molecule with hydrogen atoms),
+c   all chemical information removed
+c tests: RDL_checkGraphConnected, unconnected graph with isolated nodes
+c relevant cycles: independent brute force enumeration (not NAOMI)
+p edge 41 41 3
+e 1 13
+e 1 14
+e 2 26
+e 2 27
+e 5 17
+e 6 20
+e 7 20
+e 8 21
+e 9 24
+e 10 24
+e 11 13
+e 11 15
+e 11 17
+e 12 16
+e 12 21
+e 12 37
+e 13 16
+e 13 28
+e 14 15
+e 14 18
+e 14 19
+e 15 20
+e 15 29
+e 16 17
+e 16 30
+e 18 31
+e 18 32
+e 18 33
+e 19 34
+e 19 35
+e 19 36
+e 21 22
+e 22 23
+e 22 24
+e 22 38
+e 23 25
+e 23 26
+e 25 27
+e 25 39
+e 26 40
+e 27 41
+r 1 4 11 13
+r 1 4 11 17
+r 1 4 13 16
+r 1 4 16 17
+r 2 5 1 13
+r 2 5 1 14
+r 2 5 11 13
+r 2 5 11 15
+r 2 5 14 15
+r 3 5 2 26
+r 3 5 2 27
+r 3 5 23 25
+r 3 5 23 26
+r 3 5 25 27
