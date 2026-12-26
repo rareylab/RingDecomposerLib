@@ -1,0 +1,53 @@
+c CID 494066 (ring system)
+c polycycle with 11 nodes
+c found with mutation testing of the library by Claude Code
+c manually inspected by FF on 2026-12-23
+c origin: topological abstraction of PubChem CID 494066: one biconnected component,
+c   all chemical information and all other atoms removed
+c tests: RDL_findEdges, closing edges of even families are the only shared edge
+c note: depends on the numbering! The nodes and edges are in the order of the canonical
+c   SMILES of the ring system topology (RDKit). The complete molecule in the order of
+c   the PubChem SDF does not find all of the mutants this graph was selected for.
+c relevant cycles: independent brute force enumeration (not NAOMI)
+p edge 11 14 5
+e 1 2
+e 2 3
+e 3 4
+e 4 5
+e 5 6
+e 6 7
+e 7 8
+e 8 9
+e 8 10
+e 10 11
+e 9 1
+e 10 3
+e 9 4
+e 11 6
+r 1 5 1 2
+r 1 5 2 3
+r 1 5 3 4
+r 1 5 9 1
+r 1 5 9 4
+r 2 5 3 4
+r 2 5 8 9
+r 2 5 8 10
+r 2 5 10 3
+r 2 5 9 4
+r 3 5 6 7
+r 3 5 7 8
+r 3 5 8 10
+r 3 5 10 11
+r 3 5 11 6
+r 4 6 3 4
+r 4 6 4 5
+r 4 6 5 6
+r 4 6 10 11
+r 4 6 10 3
+r 4 6 11 6
+r 5 6 4 5
+r 5 6 5 6
+r 5 6 6 7
+r 5 6 7 8
+r 5 6 8 9
+r 5 6 9 4

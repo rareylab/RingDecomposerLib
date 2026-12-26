@@ -1,0 +1,46 @@
+c CID 300212 (ring system)
+c tricycle with four equal sized rings
+c found with mutation testing of the library by Claude Code
+c manually inspected by FF on 2026-12-23
+c origin: topological abstraction of PubChem CID 300212: one biconnected component,
+c   all chemical information and all other atoms removed
+c tests: RDL_findpaths, predecessors have to follow the node order on ties
+c note: depends on the numbering! The nodes and edges are in the order of the canonical
+c   SMILES of the ring system topology (RDKit). The complete molecule in the order of
+c   the PubChem SDF does not find all of the mutants this graph was selected for.
+c relevant cycles: independent brute force enumeration (not NAOMI)
+p edge 8 10 5
+e 1 2
+e 2 3
+e 3 4
+e 4 5
+e 5 6
+e 6 7
+e 7 8
+e 8 1
+e 7 3
+e 8 4
+r 1 4 3 4
+r 1 4 7 8
+r 1 4 7 3
+r 1 4 8 4
+r 2 5 1 2
+r 2 5 2 3
+r 2 5 3 4
+r 2 5 8 1
+r 2 5 8 4
+r 3 5 1 2
+r 3 5 2 3
+r 3 5 7 8
+r 3 5 8 1
+r 3 5 7 3
+r 4 5 3 4
+r 4 5 4 5
+r 4 5 5 6
+r 4 5 6 7
+r 4 5 7 3
+r 5 5 4 5
+r 5 5 5 6
+r 5 5 6 7
+r 5 5 7 8
+r 5 5 8 4
