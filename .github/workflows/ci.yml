@@ -103,26 +103,29 @@ jobs:
         working-directory: build
         run: ctest --output-on-failure --parallel 4
 
-  rdkit-benchmark:
-    name: RDKit benchmark
-    # pinned: RDKit from apt must match the Boost version it was built against
-    runs-on: ubuntu-24.04
+  benchmark:
+    name: Benchmark
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install RDKit and Boost
+      # RDKit is only used by the script that converts molecules to .dimacs files
+      - name: Install Boost and RDKit Python bindings
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends librdkit-dev libboost-program-options-dev
+          sudo apt-get install -y --no-install-recommends libboost-program-options-dev python3-rdkit
 
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_RDKIT_BENCHMARK=ON
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_BENCHMARK=ON
 
       - name: Build
         run: cmake --build build --parallel
 
       - name: Run benchmark
         run: |
-          printf '%s\n' 'c1ccccc1 benzene' 'c1ccc2ccccc2c1 naphthalene' \
+          printf '%s\n' 'c1ccccc1 benzene' 'c1ccc2ccccc2c1 naphthalene' 'c1cccc1 invalid' \
             'C1C2CC3CC1CC(C2)C3 adamantane' 'C12C3C4C1C5C2C3C45 cubane' > smoke.smi
-          build/src/RDLBenchmark/RDLBenchmark_static -i smoke.smi -r 1 --rc
+          /usr/bin/python3 src/RDLBenchmark/mols_to_dimacs.py -i smoke.smi -o smoke
+          build/src/RDLBenchmark/RDLBenchmark_static -i smoke -r 1 --rc | tee smoke.out
+          test "$(grep -c '^datapoint;' smoke.out)" -eq 5
+          test "$(grep -c '^datapoint;$ERROR' smoke.out)" -eq 1

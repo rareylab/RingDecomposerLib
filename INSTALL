@@ -139,44 +139,58 @@ If you don't want the wrapper to be installed, set `-DPYTHON_FLAGS="--prefix=/so
 In that case the Python tests will fail.
 
 
-C++ RDKit Benchmark
-==============
+C++ Benchmark
+=============
 
-The C++ RDKit Benchmark is optional. It demonstrates the usage with
-RDKit and is the tool used for benchmarking the library
-in the paper.
+The C++ benchmark is optional. It measures the runtime of the library,
+for example for evaluations like in the paper.
+(The original RDKit benchmark has been removed because RDKit now ships
+the RingDecomposerLib itself. The same experiments as in the paper can now be run
+by first converting the molecules to .dimacs using the helper script
+`mols_to_dimacs.py` and then running the C++ benchmark tool afterwards; see below.)
 
 Prerequisites
 -------------
 
-The C++ RDKit Benchmark needs [RDKit] (http://www.rdkit.org/)
-(>= 2016.03.01)
-to be installed and an C++ compiler (g++, clang++, MSCV).
-Additionally the RDKit header files
-(for example librdkit-dev package for Debian) and
-the boost header files (for example libboost-dev for Debian)
-are needed (>= 1.45).
+The benchmark needs a C++17 compiler (g++, clang++, MSVC) and
+Boost.Program_options (>= 1.45, for example
+libboost-program-options-dev for Debian).
+
+[RDKit] (http://www.rdkit.org/) is not needed for the build. Only the
+script for the conversion of molecules (see below) needs the RDKit
+Python bindings (for example python3-rdkit for Debian).
 
 Installation (Unix and macOS)
 -----------------------------
 
 Use the same commands as for Installation of the core library
-with the CMake option -DBUILD_RDKIT_BENCHMARK=ON
+with the CMake option -DBUILD_BENCHMARK=ON
 
-    cmake .. -DCMAKE_BUILD_TYPE=Release -DBUILD_RDKIT_BENCHMARK=ON
-
-Depending on your system configuration you may have to specify
-additional options.
+    cmake .. -DCMAKE_BUILD_TYPE=Release -DBUILD_BENCHMARK=ON
 
 If the boost libraries are not in the default search path,
 change with `-DBOOST_ROOT` (see [FindBoost] (https://cmake.org/cmake/help/v3.0/module/FindBoost.html)
 for details).
 
-If the RDKit headers are not in a default search path,
-specify with:
+The former option name -DBUILD_RDKIT_BENCHMARK=ON still works, but is
+deprecated.
 
-    cmake .. -DCMAKE_BUILD_TYPE=Release -DBUILD_RDKIT_BENCHMARK=ON -DRDKIT_INCLUDE_DIR=<path/to/your/rdkit/headers> -DRDKIT_LIB_DIR=<path/to/your/rdkit/libraries>
+@warning The benchmark is currently untested on Windows.
 
-@warning Because of the complex dependencies the RDKit Benchmark
-is currently untested on Windows.
+Usage
+-----
+
+The input is a single `.dimacs` file or a directory. For a directory,
+all `.dimacs` files in it are processed, sorted by name.
+
+    RDLBenchmark -i <file.dimacs or directory> -r <number of repeats> [--rc]
+
+To run the benchmark on molecules, convert a SMILES (`.smi`) or
+SDF (`.sdf`) file to a directory of `.dimacs` files first:
+
+    python3 src/RDLBenchmark/mols_to_dimacs.py -i <molecules.smi> -o <directory>
+    RDLBenchmark -i <directory> -r <number of repeats>
+
+Molecules that RDKit can't read result in an invalid `.dimacs` file, such
+that the benchmark reports them as `$ERROR`.
 */
