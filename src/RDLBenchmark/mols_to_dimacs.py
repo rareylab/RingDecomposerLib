@@ -25,8 +25,8 @@
 ##
 ## The input is a molecule file (.smi without title line, or .sdf).
 ## One numbered .dimacs file is written per molecule, such that the
-## order by file name is the order in the input file. The number of
-## relevant cycles is not calculated on purpose and always set to 0.
+## order by file name is the order in the input file. The relevant
+## cycles are not calculated on purpose, so their number is left out.
 ## An invalid .dimacs file is written for each molecule that RDKit
 ## can't read, such that the benchmark reports an error for it.
 
@@ -77,7 +77,7 @@ def to_dimacs(mol):
     name = get_name(mol)
     if name:
         lines.append('c %s' % name)
-    lines.append('p edge %d %d 0' % (mol.GetNumAtoms(), mol.GetNumBonds()))
+    lines.append('p edge %d %d' % (mol.GetNumAtoms(), mol.GetNumBonds()))
     for bond in mol.GetBonds():
         lines.append('e %d %d' % (bond.GetBeginAtomIdx() + 1, bond.GetEndAtomIdx() + 1))
 
