@@ -6,8 +6,16 @@ enable_testing()
 # external options -- build example
 option(BUILD_MINIMAL_EXAMPLE "Build minimal example" OFF)
 
-# external options -- build our RDKit testing tool
-option(BUILD_RDKIT_BENCHMARK "Build the Benchmark with RDKit" OFF)
+# external options -- build our benchmark tool
+option(BUILD_BENCHMARK "Build the benchmark" OFF)
+
+# deprecated name of BUILD_BENCHMARK
+if(DEFINED BUILD_RDKIT_BENCHMARK)
+  message(DEPRECATION "BUILD_RDKIT_BENCHMARK is deprecated, use BUILD_BENCHMARK instead")
+  if(BUILD_RDKIT_BENCHMARK)
+    set(BUILD_BENCHMARK ON)
+  endif()
+endif()
 
 # external options -- register memory-intensive tests (several GB RAM)
 option(BUILD_LARGE_TESTS "Register large stress tests (ctest -L large)" OFF)
@@ -26,12 +34,6 @@ endif()
 
 # external options -- python flags
 set(PYTHON_FLAGS "" CACHE STRING "Python flags")
-
-# external options -- rdkit include directories
-set(RDKIT_INCLUDE_DIR "" CACHE STRING "Rdkit include dir")
-
-# external options -- rdkit include directories
-set(RDKIT_LIB_DIR "" CACHE STRING "Rdkit librart dir")
 
 set(SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
 set(LIB_SOURCE_DIR "${SOURCE_DIR}/RingDecomposerLib")
@@ -59,8 +61,8 @@ if(BUILD_MINIMAL_EXAMPLE)
   add_subdirectory("${SOURCE_DIR}/MinimalExample")
 endif()
 
-if(BUILD_RDKIT_BENCHMARK)
-  add_subdirectory("${SOURCE_DIR}/RDKitBenchmark")
+if(BUILD_BENCHMARK)
+  add_subdirectory("${SOURCE_DIR}/RDLBenchmark")
 endif()
 
 if(BUILD_PYTHON_WRAPPER)

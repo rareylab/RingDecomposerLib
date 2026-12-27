@@ -21,13 +21,17 @@
 /**
  * @file
  *
- * @brief Runtime bechmark tool for the UniqueRingFamily library and RDKit
+ * @brief Runtime benchmark tool for the RingDecomposerLib
  *
  * Start the tool with
  *
- *     RDKitURF -i <filename> -r <rumber of repeats> [--rc]
+ *     RDLBenchmark -i <filename, directory or K<n>> -r <number of repeats> [--rc]
  *
- * The input file must be in SMILES, SDF or DIMCAS format.
+ * The input must be a file in DIMACS format (.dimacs), a directory or
+ * the complete graph K<n> with n nodes (e.g. K70), generated in memory.
+ * For a directory, all .dimacs files in it are processed, sorted by name.
+ * An existing file or directory takes precedence over K<n>.
+ * Use mols_to_dimacs.py to convert SMILES or SDF files to such a directory.
  * Number of repeats specifies the number of times the benchmark
  * is executed. The last parameter is an optional flag.
  * It enables benchmarking of RC calculation (as long as the
@@ -39,19 +43,19 @@
  */
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
-#include <fstream>
-#include <functional>
+#include <cstdlib>
+#include <filesystem>
+#include <iomanip>
 #include <iostream>
+#include <memory>
+#include <ratio>
+#include <string>
+#include <system_error>
+#include <vector>
 
 #include <boost/program_options.hpp>
-
-#include <GraphMol/FileParsers/FileParsers.h>
-#include <GraphMol/FileParsers/MolSupplier.h>
-#include <GraphMol/BondIterators.h>
-#include <GraphMol/RingInfo.h>
-#include <GraphMol/BondIterators.h>
-
 
 namespace RingDecomposerLib {
 #include "RingDecomposerLib.h"
@@ -64,7 +68,8 @@ options::variables_map parseCommandLine(int argc, char **argv) {
   options::options_description desc("Allowed options");
   desc.add_options()
       ("input,i", options::value<std::string>(),
-          "Input file with molecules.")
+          "Input .dimacs file, directory with .dimacs files or complete "
+          "graph K<n> with n nodes (e.g. K70).")
       ("repeats,r", options::value<unsigned>(),
           "Number of benchmark repeats")
       ("rc", "calculate relevant cycles")
@@ -95,95 +100,6 @@ options::variables_map parseCommandLine(int argc, char **argv) {
 }
 
 
-template <typename T>
-struct graph_trait {};
-
-// trait for converting RDKit molecule
-template<>
-struct graph_trait<const RDKit::ROMol> {
-    static std::string get_name(const RDKit::ROMol& mol)
-    {
-      std::string name = "NO_NAME";
-
-      if (mol.hasProp("_Name")) {
-        mol.getProp("_Name", name);
-      }
-
-      return name;
-    }
-
-    static size_t get_nof_atoms(const RDKit::ROMol& mol)
-    {
-      return mol.getNumAtoms();
-    }
-
-    static size_t get_nof_bonds(const RDKit::ROMol& mol)
-    {
-      return mol.getNumBonds();
-    }
-
-    static RDKit::ConstBondIterator_ get_bonds_begin(const RDKit::ROMol& mol)
-    {
-      return mol.beginBonds();
-    }
-
-    static RDKit::ConstBondIterator_ get_bonds_end(const RDKit::ROMol& mol)
-    {
-      return mol.endBonds();
-    }
-
-    static unsigned get_first_id(const RDKit::Bond* b) {
-      return b->getBeginAtomIdx();
-    }
-
-    static unsigned get_second_id(const RDKit::Bond* b) {
-      return b->getEndAtomIdx();
-    }
-};
-
-// trait for converting dimacs graph
-template<>
-struct graph_trait<const RingDecomposerLib::RDL_DimacsGraph> {
-    static std::string get_name(const RingDecomposerLib::RDL_DimacsGraph& mol)
-    {
-      std::string name = "NO_NAME";
-
-      if (mol.name) {
-        name = mol.name;
-      }
-
-      return name;
-    }
-
-    static size_t get_nof_atoms(const RingDecomposerLib::RDL_DimacsGraph& mol)
-    {
-      return mol.nof_nodes;
-    }
-
-    static size_t get_nof_bonds(const RingDecomposerLib::RDL_DimacsGraph& mol)
-    {
-      return mol.nof_edges;
-    }
-
-    static RingDecomposerLib::RDL_edge* get_bonds_begin(const RingDecomposerLib::RDL_DimacsGraph& mol)
-    {
-      return mol.edges;
-    }
-
-    static RingDecomposerLib::RDL_edge* get_bonds_end(const RingDecomposerLib::RDL_DimacsGraph& mol)
-    {
-      return mol.edges + mol.nof_edges;
-    }
-
-    static unsigned get_first_id(const RingDecomposerLib::RDL_edge& b) {
-      return b[0] - 1;
-    }
-
-    static unsigned get_second_id(const RingDecomposerLib::RDL_edge& b) {
-      return b[1] - 1;
-    }
-};
-
 // header for datapoint table
 const std::string datapoint_header =
     "datapoint_header;"
@@ -209,13 +125,12 @@ const std::string characterization_header =
 // separator for results
 const std::string separator = "####";
 
-template <typename T>
 bool analyze_molecule(
-    T& mol,
+    const RingDecomposerLib::RDL_DimacsGraph& mol,
     unsigned repeats,
     bool rc)
 {
-  std::string name = graph_trait<T>::get_name(mol);
+  std::string name = mol.name ? mol.name : "NO_NAME";
 
   std::chrono::time_point<std::chrono::high_resolution_clock> start, end;
 
@@ -228,36 +143,37 @@ bool analyze_molecule(
   // start timing construction & calculation
   for (unsigned r = 0; r < repeats; ++r) {
     RingDecomposerLib::RDL_graph* graph =
-        RingDecomposerLib::RDL_initNewGraph(graph_trait<T>::get_nof_atoms(mol));
+        RingDecomposerLib::RDL_initNewGraph(mol.nof_nodes);
 
-    for (auto it = graph_trait<T>::get_bonds_begin(mol);
-          it != graph_trait<T>::get_bonds_end(mol); ++it) {
-      RingDecomposerLib::RDL_addUEdge(graph, graph_trait<T>::get_first_id(*it),
-          graph_trait<T>::get_second_id(*it));
+    for (unsigned e = 0; e < mol.nof_edges; ++e) {
+      RingDecomposerLib::RDL_addUEdge(graph, mol.edges[e][0] - 1,
+          mol.edges[e][1] - 1);
     }
     RingDecomposerLib::RDL_data* data = RingDecomposerLib::RDL_calculate(graph);
+    if (!data) {
+      std::cerr << "FATAL: calculation failed for " << name << std::endl;
+      return false;
+    }
 
     RingDecomposerLib::RDL_deleteData(data);
   }
   // end timing construction & calcuation
   end = std::chrono::high_resolution_clock::now();
 
-  unsigned long long calculation_time =
-      std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-  double calculation_time_mean = static_cast<double>(calculation_time) / repeats;
+  double calculation_time_mean =
+      std::chrono::duration<double, std::micro>(end - start).count() / repeats;
 
   // construct new graph & calculate (for later calculations)
   RingDecomposerLib::RDL_graph* graph =
-      RingDecomposerLib::RDL_initNewGraph(graph_trait<T>::get_nof_atoms(mol));
+      RingDecomposerLib::RDL_initNewGraph(mol.nof_nodes);
 
-  for (auto it = graph_trait<T>::get_bonds_begin(mol);
-        it != graph_trait<T>::get_bonds_end(mol); ++it) {
+  for (unsigned e = 0; e < mol.nof_edges; ++e) {
     unsigned add_result =
-        RingDecomposerLib::RDL_addUEdge(graph, graph_trait<T>::get_first_id(*it),
-        graph_trait<T>::get_second_id(*it));
+        RingDecomposerLib::RDL_addUEdge(graph, mol.edges[e][0] - 1,
+        mol.edges[e][1] - 1);
     if (add_result == RingDecomposerLib::RDL_DUPLICATE_EDGE) {
-      std::cerr << graph_trait<T>::get_first_id(*it) << " "
-          << graph_trait<T>::get_second_id(*it) << std::endl;
+      std::cerr << (mol.edges[e][0] - 1) << " "
+          << (mol.edges[e][1] - 1) << std::endl;
       std::cerr << "WARNING: duplicate edge for " << name << std::endl;
     }
   }
@@ -289,9 +205,8 @@ bool analyze_molecule(
   // end timing node and edge query
   end = std::chrono::high_resolution_clock::now();
 
-  unsigned long long nodes_edges_time =
-      std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-  double nodes_edges_time_mean = static_cast<double>(nodes_edges_time) / repeats;
+  double nodes_edges_time_mean =
+      std::chrono::duration<double, std::micro>(end - start).count() / repeats;
 
   if (RingDecomposerLib::RDL_getNofRC(data) == RingDecomposerLib::RDL_INVALID_RESULT) {
     std::cerr << "FATAL: invalid result for " << name << std::endl;
@@ -306,9 +221,8 @@ bool analyze_molecule(
   // end timing calculate nofRC
   end = std::chrono::high_resolution_clock::now();
 
-  unsigned long long nof_rc_time =
-      std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-  double nof_rc_time_mean = static_cast<double>(nof_rc_time) / repeats;
+  double nof_rc_time_mean =
+      std::chrono::duration<double, std::micro>(end - start).count() / repeats;
 
 
   RingDecomposerLib::RDL_cycle** rcp_cycles;
@@ -329,9 +243,8 @@ bool analyze_molecule(
   // end timing get RCPs
   end = std::chrono::high_resolution_clock::now();
 
-  unsigned long long rcp_time =
-      std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-  double rcp_time_mean = static_cast<double>(rcp_time) / repeats;
+  double rcp_time_mean =
+      std::chrono::duration<double, std::micro>(end - start).count() / repeats;
 
   RingDecomposerLib::RDL_cycle** basis_cycles;
   unsigned nof_basis = RingDecomposerLib::RDL_getSSSR(data, &basis_cycles);
@@ -351,13 +264,11 @@ bool analyze_molecule(
   // end timing get sssr
   end = std::chrono::high_resolution_clock::now();
 
-  unsigned long long basis_time =
-      std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-  double basis_time_mean = static_cast<double>(basis_time) / repeats;
+  double basis_time_mean =
+      std::chrono::duration<double, std::micro>(end - start).count() / repeats;
 
 
-  unsigned long long rc_time = 0ul;
-  double rc_time_mean;
+  double rc_time_mean = 0.0;
 
   if (rc) {
     unsigned long long rc_count = 0ul;
@@ -395,13 +306,14 @@ bool analyze_molecule(
     // end timing get RCs
     end = std::chrono::high_resolution_clock::now();
 
-    rc_time =
-        std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
+    rc_time_mean =
+        std::chrono::duration<double, std::micro>(end - start).count() / repeats;
   }
-  rc_time_mean = static_cast<double>(rc_time) / repeats;
 
+  // mean times in microseconds
   std::cout << "datapoint;"
       << name << ";"
+      << std::fixed << std::setprecision(3)
       << calculation_time_mean << ";"
       << nodes_edges_time_mean << ";"
       << nof_rc_time_mean << ";"
@@ -444,8 +356,8 @@ bool analyze_molecule(
 
   std::cout << "characterization;"
       << name << ";"
-      << graph_trait<T>::get_nof_atoms(mol) << ";"
-      << graph_trait<T>::get_nof_bonds(mol) << ";"
+      << mol.nof_nodes << ";"
+      << mol.nof_edges << ";"
       << nof_atoms_largest_rs_by_z << ";"
       << nof_bonds_largest_rs_by_z << ";"
       << nof_urf << ";"
@@ -455,7 +367,18 @@ bool analyze_molecule(
   return true;
 }
 
-unsigned read_and_analyze_dimacsfile(
+void print_error_result()
+{
+  std::cout << datapoint_header << std::endl;
+  std::cout << "datapoint;$ERROR" << std::endl;
+  std::cout << separator << std::endl;
+
+  std::cout << characterization_header << std::endl;
+  std::cout << "characterization;$ERROR" << std::endl;
+  std::cout << separator << std::endl;
+}
+
+int read_and_analyze_dimacsfile(
     const std::string& input,
     unsigned repeats,
     bool rc)
@@ -463,85 +386,147 @@ unsigned read_and_analyze_dimacsfile(
   // try to read dimacs graph
   RingDecomposerLib::RDL_DimacsGraph* graph =
       RingDecomposerLib::RDL_dimacsGraph_read(input.c_str());
-  if (!graph || !analyze_molecule(
-      *const_cast<const RingDecomposerLib::RDL_DimacsGraph*>(graph), repeats, rc)) {
-    std::cout << datapoint_header << std::endl;
-    std::cout << "datapoint;$ERROR" << std::endl;
-    std::cout << separator << std::endl;
+  bool success = graph && analyze_molecule(*graph, repeats, rc);
 
-    std::cout << characterization_header << std::endl;
-    std::cout << "characterization;$ERROR" << std::endl;
-    std::cout << separator << std::endl;
-
-    return EXIT_FAILURE;
+  if (graph) {
+    RingDecomposerLib::RDL_dimacsGraph_delete(graph);
   }
 
-  RingDecomposerLib::RDL_dimacsGraph_delete(graph);
+  if (!success) {
+    print_error_result();
+    return EXIT_FAILURE;
+  }
 
   return EXIT_SUCCESS;
 }
 
-unsigned read_and_analyze_molfile(
-    const std::string& input,
-    const std::string& extension,
-    unsigned repeats,
-    bool rc)
+// "K<n>" (or "k<n>") with n >= 1: number of nodes of a complete graph, else 0
+unsigned parse_complete_graph(const std::string& input)
 {
-  // try reading RDKit molecule depending of file suffix
-  RDKit::MolSupplier* supplier;
-  if (extension == ".smi") {
-    supplier = new RDKit::SmilesMolSupplier (input, " \t", 0, 1, false, true);
+  unsigned long n = 0;
+
+  if (input.size() < 2 || (input[0] != 'K' && input[0] != 'k')) {
+    return 0;
   }
-  else {
-    supplier = new RDKit::SDMolSupplier (input, true, true, true);
-  }
-
-  while (!supplier->atEnd()) {
-    const RDKit::ROMol* mol = supplier->next();
-
-    if (!mol || !analyze_molecule(*mol, repeats, rc)) {
-      std::cout << datapoint_header << std::endl;
-      std::cout << "datapoint;$ERROR" << std::endl;
-      std::cout << separator << std::endl;
-
-      std::cout << characterization_header << std::endl;
-      std::cout << "characterization;$ERROR" << std::endl;
-      std::cout << separator << std::endl;
-
-      continue;
+  for (std::string::size_type i = 1; i < input.size(); ++i) {
+    if (!std::isdigit(static_cast<unsigned char>(input[i]))) {
+      return 0;
     }
-
-    delete mol;
+    n = 10 * n + static_cast<unsigned long>(input[i] - '0');
+    // n * (n - 1) / 2 edges must fit into unsigned
+    if (n > 65536) {
+      return 0;
+    }
   }
 
-  delete supplier;
+  return static_cast<unsigned>(n);
+}
+
+int analyze_complete_graph(
+    unsigned n,
+    unsigned repeats,
+    bool rc)
+{
+  // edges with 1-based nodes, as read from a .dimacs file
+  unsigned nof_edges = static_cast<unsigned>(static_cast<unsigned long>(n) * (n - 1) / 2);
+  std::unique_ptr<RingDecomposerLib::RDL_edge[]> edges(
+      new RingDecomposerLib::RDL_edge[nof_edges > 0 ? nof_edges : 1]);
+  unsigned e = 0;
+  for (unsigned i = 1; i <= n; ++i) {
+    for (unsigned j = i + 1; j <= n; ++j) {
+      edges[e][0] = i;
+      edges[e][1] = j;
+      ++e;
+    }
+  }
+
+  std::string name = "K" + std::to_string(n);
+  RingDecomposerLib::RDL_DimacsGraph graph;
+  graph.edges = edges.get();
+  graph.cycles = NULL;
+  graph.sorted_cycles = NULL;
+  graph.nof_edges = nof_edges;
+  graph.nof_nodes = n;
+  graph.nof_cycles = 0;
+  graph.name = &name[0];
+
+  if (!analyze_molecule(graph, repeats, rc)) {
+    print_error_result();
+    return EXIT_FAILURE;
+  }
 
   return EXIT_SUCCESS;
 }
 
-unsigned analyze_molecules(
+bool is_dimacsfile(const std::filesystem::path& path)
+{
+  std::string extension = path.extension().string();
+  std::transform(extension.begin(), extension.end(), extension.begin(),
+      [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return extension == ".dimacs";
+}
+
+int read_and_analyze_directory(
     const std::string& input,
     unsigned repeats,
     bool rc)
 {
-  size_t point_pos = input.find_last_of(".");
+  std::vector<std::string> files;
+  std::error_code error;
 
-  if (point_pos == std::string::npos) {
-    std::cout << "could not determine file extension of: " << input << std::endl;
+  std::filesystem::directory_iterator it(input, error), end;
+  while (!error && it != end) {
+    if (is_dimacsfile(it->path())) {
+      files.push_back(it->path().string());
+    }
+    it.increment(error);
+  }
+
+  if (error) {
+    std::cerr << "could not read directory " << input << ": "
+        << error.message() << std::endl;
     return EXIT_FAILURE;
   }
 
-  std::string extension = input.substr(point_pos);
-  std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
-
-  if (extension == ".smi" || extension == ".sdf") {
-    return read_and_analyze_molfile(input, extension, repeats, rc);
+  if (files.empty()) {
+    std::cerr << "no .dimacs files found in: " << input << std::endl;
+    return EXIT_FAILURE;
   }
-  else if (extension == ".dimacs") {
+
+  // the order of directory entries is unspecified
+  std::sort(files.begin(), files.end());
+
+  // invalid files are reported as $ERROR, but don't stop the benchmark
+  for (const std::string& file : files) {
+    read_and_analyze_dimacsfile(file, repeats, rc);
+  }
+
+  return EXIT_SUCCESS;
+}
+
+int analyze_molecules(
+    const std::string& input,
+    unsigned repeats,
+    bool rc)
+{
+  // only for the overloads that don't throw: if the status of the input
+  // can't be determined, it is neither a directory nor an existing file
+  std::error_code ignored_error;
+  unsigned complete_graph_size = 0;
+
+  if (std::filesystem::is_directory(input, ignored_error)) {
+    return read_and_analyze_directory(input, repeats, rc);
+  }
+  else if (is_dimacsfile(input)) {
     return read_and_analyze_dimacsfile(input, repeats, rc);
   }
+  else if (!std::filesystem::exists(input, ignored_error)
+      && (complete_graph_size = parse_complete_graph(input)) > 0) {
+    return analyze_complete_graph(complete_graph_size, repeats, rc);
+  }
   else {
-    std::cout << "invalid file extension detected: " << extension << std::endl;
+    std::cerr << "input is neither a directory, a .dimacs file nor K<n>: "
+        << input << std::endl;
     return EXIT_FAILURE;
   }
 }
