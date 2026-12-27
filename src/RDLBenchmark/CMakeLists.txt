@@ -1,11 +1,11 @@
 if(BUILD_BENCHMARK)
-  find_package(Boost 1.45.0 COMPONENTS program_options REQUIRED)
+  # CMake config package of Boost (>= 1.70), not the FindBoost module
+  find_package(Boost 1.70 CONFIG COMPONENTS program_options REQUIRED)
   function(build_benchmark BENCHMARK_EXECUTABLE LIBRARY)
     add_executable("${BENCHMARK_EXECUTABLE}" main.cpp)
     set_property(TARGET "${BENCHMARK_EXECUTABLE}" PROPERTY CXX_STANDARD 17)
     set_property(TARGET "${BENCHMARK_EXECUTABLE}" PROPERTY CXX_STANDARD_REQUIRED ON)
-    target_include_directories("${BENCHMARK_EXECUTABLE}" PRIVATE ${Boost_INCLUDE_DIRS})
-    target_link_libraries("${BENCHMARK_EXECUTABLE}" ${Boost_LIBRARIES} "${LIBRARY}")
+    target_link_libraries("${BENCHMARK_EXECUTABLE}" Boost::program_options "${LIBRARY}")
     install(TARGETS "${BENCHMARK_EXECUTABLE}" RUNTIME DESTINATION bin)
   endfunction()
 

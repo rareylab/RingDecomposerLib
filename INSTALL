@@ -153,8 +153,8 @@ Prerequisites
 -------------
 
 The benchmark needs a C++17 compiler (g++, clang++, MSVC) and
-Boost.Program_options (>= 1.45, for example
-libboost-program-options-dev for Debian).
+Boost.Program_options (>= 1.70, with the CMake files of Boost, for
+example libboost-program-options-dev for Debian).
 
 [RDKit] (http://www.rdkit.org/) is not needed for the build. Only the
 script for the conversion of molecules (see below) needs the RDKit
@@ -168,9 +168,8 @@ with the CMake option -DBUILD_BENCHMARK=ON
 
     cmake .. -DCMAKE_BUILD_TYPE=Release -DBUILD_BENCHMARK=ON
 
-If the boost libraries are not in the default search path,
-change with `-DBOOST_ROOT` (see [FindBoost] (https://cmake.org/cmake/help/v3.0/module/FindBoost.html)
-for details).
+If Boost is not in the default search path, specify its installation
+prefix with `-DCMAKE_PREFIX_PATH=<path/to/boost>`.
 
 The former option name -DBUILD_RDKIT_BENCHMARK=ON still works, but is
 deprecated.
