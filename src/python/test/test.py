@@ -203,6 +203,17 @@ class RDLTestMeta(type):
                     self.assertEqual(rcfs1, rcfs2)
             return test
 
+        def check_family_indices(self, data, cycles):
+            """
+            Verify that each cycle is in the URF and RCF it refers to.
+            """
+            for cycle in cycles:
+                edges = frozenset(cycle.edges)
+                self.assertIn(edges, [frozenset(c.edges) for c in
+                    data.get_relevant_cycles_for_urf(cycle.urf)])
+                self.assertIn(edges, [frozenset(c.edges) for c in
+                    data.get_relevant_cycles_for_rcf(cycle.rcf)])
+
         def make_test_rcp(g, get_node1, get_node2, z):
             """
             Verify integrity of RCPs.
@@ -215,6 +226,7 @@ class RDLTestMeta(type):
                     self.assertTrue(rcps)
                 for i, rcp in enumerate(rcps):
                     self.assertEqual(i, rcp.rcf.index)
+                check_family_indices(self, data, rcps)
             return test
 
         def make_test_rc(g, get_node1, get_node2, z):
@@ -273,6 +285,7 @@ class RDLTestMeta(type):
                 sssr = data.get_sssr()
                 self.assertEqual(z, len(sssr))
                 self.assertEqual(z, len(set([c.rcf for c in sssr])))
+                check_family_indices(self, data, sssr)
             return test
 
         for tname in Testcases:

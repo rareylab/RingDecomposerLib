@@ -1651,6 +1651,64 @@ static int RDL_checkRCFamilyIndices(const RDL_data* data,
   return result;
 }
 
+/* verify that each cycle is contained in the family given by its family index */
+static int RDL_checkCycleFamilyIndices(const RDL_data* data,
+    RDL_cycle** cycles, unsigned nof_cycles, unsigned nof_families,
+    unsigned (*getRCyclesForFamily)(const RDL_data*, unsigned, RDL_cycle***),
+    unsigned (*getFamilyFromCycle)(const RDL_cycle*))
+{
+  int result = 0;
+  unsigned nof_family, family, idx1, idx2;
+  char found;
+  char **array, **family_array;
+  RDL_cycle **family_cycles;
+
+  RDL_translateCycArray(data, cycles, nof_cycles, &array);
+
+  for (idx1 = 0; idx1 < nof_cycles; ++idx1) {
+    family = getFamilyFromCycle(cycles[idx1]);
+    found = 0;
+
+    if (family < nof_families) {
+      nof_family = getRCyclesForFamily(data, family, &family_cycles);
+      RDL_translateCycArray(data, family_cycles, nof_family, &family_array);
+      for (idx2 = 0; idx2 < nof_family && !found; ++idx2) {
+        found = !memcmp(array[idx1], family_array[idx2], data->graph->E);
+      }
+      RDL_delete2DCharArray(family_array, nof_family);
+      RDL_deleteCycles(family_cycles, nof_family);
+    }
+
+    if (!found) {
+      fprintf(stderr, "cycle %u is not in the family %u given by its index\n",
+          idx1, family);
+      result = 1;
+    }
+  }
+
+  RDL_delete2DCharArray(array, nof_cycles);
+
+  return result;
+}
+
+/* verify the URF and RCF indices of the cycles from getCycles */
+static int RDL_checkCycleIndices(const RDL_data* data,
+    unsigned (*getCycles)(const RDL_data*, RDL_cycle***))
+{
+  int result;
+  unsigned nof_cycles;
+  RDL_cycle **cycles;
+
+  nof_cycles = getCycles(data, &cycles);
+  result = RDL_checkCycleFamilyIndices(data, cycles, nof_cycles,
+      RDL_getNofURF(data), RDL_getRCyclesForURF, RDL_getURFFromCycle);
+  result |= RDL_checkCycleFamilyIndices(data, cycles, nof_cycles,
+      RDL_getNofRCF(data), RDL_getRCyclesForRCF, RDL_getRCFFromCycle);
+  RDL_deleteCycles(cycles, nof_cycles);
+
+  return result;
+}
+
 /* number of connected components, by merging the components of each edge */
 static unsigned RDL_countComponents(const RDL_graph* graph)
 {
@@ -1763,6 +1821,22 @@ int RDL_checkConsistency(const RDL_data* data)
   }
   else {
     fprintf(stderr, "RC family indices successful!\n");
+  }
+
+  /* check the family indices of RDL_getSSSR and RDL_getRCPrototypes */
+  if (RDL_checkCycleIndices(data, RDL_getSSSR)) {
+    fprintf(stderr, "SSSR family indices inconsistent!\n");
+    result = 1;
+  }
+  else {
+    fprintf(stderr, "SSSR family indices successful!\n");
+  }
+  if (RDL_checkCycleIndices(data, RDL_getRCPrototypes)) {
+    fprintf(stderr, "RCP family indices inconsistent!\n");
+    result = 1;
+  }
+  else {
+    fprintf(stderr, "RCP family indices successful!\n");
   }
 
   /* check RDL_getRCPrototypes */
