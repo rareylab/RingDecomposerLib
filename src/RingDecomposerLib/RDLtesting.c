@@ -1595,6 +1595,120 @@ static unsigned RDL_getRCFFromCycle(const RDL_cycle *cycle)
   return cycle->rcf;
 }
 
+/*
+ * verify that the cycles enumerated for the whole graph have the same
+ * family index as the cycles enumerated for each single family
+ */
+static int RDL_checkRCFamilyIndices(const RDL_data* data,
+    unsigned nof_families,
+    unsigned (*getRCyclesForFamily)(const RDL_data*, unsigned, RDL_cycle***),
+    unsigned (*getFamilyFromCycle)(const RDL_cycle*))
+{
+  int result = 0;
+  unsigned nof_all, nof_family, nof_total = 0, idx1, idx2, idx3, found;
+  char **all_array, **family_array;
+  RDL_cycle **all_cycles, **family_cycles;
+
+  nof_all = RDL_getRCycles(data, &all_cycles);
+  nof_all = RDL_translateCycArray(data, all_cycles, nof_all, &all_array);
+
+  for (idx1 = 0; idx1 < nof_families; ++idx1) {
+    nof_family = getRCyclesForFamily(data, idx1, &family_cycles);
+    nof_family = RDL_translateCycArray(data, family_cycles, nof_family, &family_array);
+    nof_total += nof_family;
+
+    for (idx2 = 0; idx2 < nof_family; ++idx2) {
+      found = 0;
+      for (idx3 = 0; idx3 < nof_all; ++idx3) {
+        if (!memcmp(all_array[idx3], family_array[idx2], data->graph->E)) {
+          ++found;
+          if (getFamilyFromCycle(all_cycles[idx3]) != idx1) {
+            fprintf(stderr, "wrong family index for relevant cycle: %u vs. %u\n",
+                getFamilyFromCycle(all_cycles[idx3]), idx1);
+            result = 1;
+          }
+        }
+      }
+      if (found != 1) {
+        fprintf(stderr, "relevant cycle of family %u found %u times\n", idx1, found);
+        result = 1;
+      }
+    }
+
+    RDL_delete2DCharArray(family_array, nof_family);
+    RDL_deleteCycles(family_cycles, nof_family);
+  }
+
+  if (nof_total != nof_all) {
+    fprintf(stderr, "different number of relevant cycles: %u vs. %u\n",
+        nof_total, nof_all);
+    result = 1;
+  }
+
+  RDL_delete2DCharArray(all_array, nof_all);
+  RDL_deleteCycles(all_cycles, nof_all);
+
+  return result;
+}
+
+/* verify that each cycle is contained in the family given by its family index */
+static int RDL_checkCycleFamilyIndices(const RDL_data* data,
+    RDL_cycle** cycles, unsigned nof_cycles, unsigned nof_families,
+    unsigned (*getRCyclesForFamily)(const RDL_data*, unsigned, RDL_cycle***),
+    unsigned (*getFamilyFromCycle)(const RDL_cycle*))
+{
+  int result = 0;
+  unsigned nof_family, family, idx1, idx2;
+  char found;
+  char **array, **family_array;
+  RDL_cycle **family_cycles;
+
+  RDL_translateCycArray(data, cycles, nof_cycles, &array);
+
+  for (idx1 = 0; idx1 < nof_cycles; ++idx1) {
+    family = getFamilyFromCycle(cycles[idx1]);
+    found = 0;
+
+    if (family < nof_families) {
+      nof_family = getRCyclesForFamily(data, family, &family_cycles);
+      RDL_translateCycArray(data, family_cycles, nof_family, &family_array);
+      for (idx2 = 0; idx2 < nof_family && !found; ++idx2) {
+        found = !memcmp(array[idx1], family_array[idx2], data->graph->E);
+      }
+      RDL_delete2DCharArray(family_array, nof_family);
+      RDL_deleteCycles(family_cycles, nof_family);
+    }
+
+    if (!found) {
+      fprintf(stderr, "cycle %u is not in the family %u given by its index\n",
+          idx1, family);
+      result = 1;
+    }
+  }
+
+  RDL_delete2DCharArray(array, nof_cycles);
+
+  return result;
+}
+
+/* verify the URF and RCF indices of the cycles from getCycles */
+static int RDL_checkCycleIndices(const RDL_data* data,
+    unsigned (*getCycles)(const RDL_data*, RDL_cycle***))
+{
+  int result;
+  unsigned nof_cycles;
+  RDL_cycle **cycles;
+
+  nof_cycles = getCycles(data, &cycles);
+  result = RDL_checkCycleFamilyIndices(data, cycles, nof_cycles,
+      RDL_getNofURF(data), RDL_getRCyclesForURF, RDL_getURFFromCycle);
+  result |= RDL_checkCycleFamilyIndices(data, cycles, nof_cycles,
+      RDL_getNofRCF(data), RDL_getRCyclesForRCF, RDL_getRCFFromCycle);
+  RDL_deleteCycles(cycles, nof_cycles);
+
+  return result;
+}
+
 /* number of connected components, by merging the components of each edge */
 static unsigned RDL_countComponents(const RDL_graph* graph)
 {
@@ -1696,6 +1810,34 @@ int RDL_checkConsistency(const RDL_data* data)
     ;
   }
   RDL_deleteCycleIterator(it);
+
+  /* check the family indices of RDL_getRCycles */
+  if (RDL_checkRCFamilyIndices(data, RDL_getNofURF(data),
+        RDL_getRCyclesForURF, RDL_getURFFromCycle)
+      || RDL_checkRCFamilyIndices(data, RDL_getNofRCF(data),
+        RDL_getRCyclesForRCF, RDL_getRCFFromCycle)) {
+    fprintf(stderr, "RC family indices inconsistent!\n");
+    result = 1;
+  }
+  else {
+    fprintf(stderr, "RC family indices successful!\n");
+  }
+
+  /* check the family indices of RDL_getSSSR and RDL_getRCPrototypes */
+  if (RDL_checkCycleIndices(data, RDL_getSSSR)) {
+    fprintf(stderr, "SSSR family indices inconsistent!\n");
+    result = 1;
+  }
+  else {
+    fprintf(stderr, "SSSR family indices successful!\n");
+  }
+  if (RDL_checkCycleIndices(data, RDL_getRCPrototypes)) {
+    fprintf(stderr, "RCP family indices inconsistent!\n");
+    result = 1;
+  }
+  else {
+    fprintf(stderr, "RCP family indices successful!\n");
+  }
 
   /* check RDL_getRCPrototypes */
   if (RDL_checkRCPConsistency(data, z)) {

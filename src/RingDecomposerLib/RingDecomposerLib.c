@@ -1205,7 +1205,17 @@ unsigned RDL_getSSSR(const RDL_data *data, RDL_cycle ***ptr)
     currentBasisCyclesSize = 0;
 
     for (internal_index = 0;
-        internal_index < data->nofURFsPerBCC[bcc_index]; ++internal_index, ++urf) {
+        internal_index < data->nofURFsPerBCC[bcc_index];
+        rcf += data->urfInfoPerBCC[bcc_index]->nofCFsPerURF[internal_index],
+        ++internal_index, ++urf) {
+
+      /*
+       * if enough independent cycles were found, the basis is complete;
+       * only advance the URF and RCF index to those of the next BCC
+       */
+      if (added == size) {
+        continue;
+      }
 
       currentCycle = malloc(compressedSize * sizeof(*currentCycle));
       memcpy(currentCycle, prototypesForGaussian[internal_index],
@@ -1277,13 +1287,8 @@ unsigned RDL_getSSSR(const RDL_data *data, RDL_cycle ***ptr)
         }
       }
 
-      rcf += data->urfInfoPerBCC[bcc_index]->nofCFsPerURF[internal_index];
-
-      /*if enough inRDL_dependent cycles were found, break out of the loop*/
       ++total_counter;
-      if(++added == size) {
-        break;
-      }
+      ++added;
     }
 
     for (k = 0; k < currentBasisCyclesSize; ++k) {
@@ -1309,7 +1314,7 @@ unsigned RDL_getRCPrototypes(const RDL_data *data, RDL_cycle ***ptr)
 {
   RDL_cycle **result;
   unsigned nof_urf;
-  unsigned nofRel=0, rcf=0;
+  unsigned nofRel=0, urf=0, rcf=0;
   unsigned currFam=0, currEdge;
   unsigned i,j,k;
   const char* prototype;
@@ -1337,14 +1342,14 @@ unsigned RDL_getRCPrototypes(const RDL_data *data, RDL_cycle ***ptr)
 
   for (bcc_index = 0; bcc_index < data->bccGraphs->nof_bcc; ++bcc_index) {
     nof_urf = data->nofURFsPerBCC[bcc_index];
-    for (i = 0; i < nof_urf; ++i) {
+    for (i = 0; i < nof_urf; ++i, ++urf) {
       for (j = 0; j < data->urfInfoPerBCC[bcc_index]->nofCFsPerURF[i]; ++j, ++rcf) {
         prototype = data->urfInfoPerBCC[bcc_index]->URFs[i][j]->prototype;
         result[currFam] = malloc(sizeof(**result));
         result[currFam]->edges = malloc(data->urfInfoPerBCC[bcc_index]->URFs[i][j]->weight *
                                   sizeof(*result[currFam]->edges));
         result[currFam]->weight = data->urfInfoPerBCC[bcc_index]->URFs[i][j]->weight;
-        result[currFam]->urf = i;
+        result[currFam]->urf = urf;
         result[currFam]->rcf = rcf;
         currEdge = 0;
         for (k = 0; k < data->bccGraphs->bcc_graphs[bcc_index]->E; ++k) {

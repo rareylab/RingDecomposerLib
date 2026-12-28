@@ -440,6 +440,8 @@ RDL_cycleIterator* RDL_cycleIteratorNext(RDL_cycleIterator* it)
         }
         else {
           ++it->bcc_index;
+          ++it->running_urf;
+          ++it->running_rcf;
           it->urf_index = 0;
           it->urf_index_max = it->data->nofURFsPerBCC[it->bcc_index] - 1;
           it->rcf_index = 0;
@@ -463,6 +465,8 @@ RDL_cycleIterator* RDL_cycleIteratorNext(RDL_cycleIterator* it)
       }
       else {
         ++it->urf_index;
+        ++it->running_urf;
+        ++it->running_rcf;
         it->rcf_index = 0;
         it->rcf_index_max = uInfo->nofCFsPerURF[it->urf_index] - 1;
         /* reset all iterators */
