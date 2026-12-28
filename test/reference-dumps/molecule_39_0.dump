@@ -1,0 +1,69 @@
+URFs 6
+URF 0 weight 3 cycles 1
+  nodes 1 6 4
+  edges 1-6 4-6 1-4
+URF 1 weight 4 cycles 1
+  nodes 3 7 6 10
+  edges 3-7 7-10 3-6 6-10
+URF 2 weight 4 cycles 1
+  nodes 3 11 1 6
+  edges 3-11 1-11 1-6 3-6
+URF 3 weight 4 cycles 1
+  nodes 3 6 2 4
+  edges 2-4 3-6 4-6 2-3
+URF 4 weight 5 cycles 3
+  nodes 3 7 11 1 5 6 10
+  edges 3-7 3-11 1-5 1-11 1-6 7-10 3-6 6-10 5-7
+URF 5 weight 7 cycles 4
+  nodes 3 7 1 5 6 2 4 9 10 0 8
+  edges 3-7 1-5 2-4 4-9 7-10 0-8 3-6 6-10 0-7 4-6 1-4 5-7 8-9 2-3
+RCFs 7
+RCF 0 urf 0 weight 3 cycles 1
+  nodes 1 6 4
+  edges 1-6 4-6 1-4
+RCF 1 urf 1 weight 4 cycles 1
+  nodes 3 7 6 10
+  edges 3-7 7-10 3-6 6-10
+RCF 2 urf 2 weight 4 cycles 1
+  nodes 3 11 1 6
+  edges 3-11 1-11 1-6 3-6
+RCF 3 urf 3 weight 4 cycles 1
+  nodes 3 6 2 4
+  edges 2-4 3-6 4-6 2-3
+RCF 4 urf 4 weight 5 cycles 1
+  nodes 3 7 11 1 5
+  edges 3-7 3-11 1-5 1-11 5-7
+RCF 5 urf 4 weight 5 cycles 2
+  nodes 3 7 1 5 6 10
+  edges 3-7 1-5 1-6 7-10 3-6 6-10 5-7
+RCF 6 urf 5 weight 7 cycles 4
+  nodes 3 7 1 5 6 2 4 9 10 0 8
+  edges 3-7 1-5 2-4 4-9 7-10 0-8 3-6 6-10 0-7 4-6 1-4 5-7 8-9 2-3
+prototypes 7
+prototype 0 urf 0 rcf 0 weight 3
+  edges 1-6 4-6 1-4
+prototype 1 urf 1 rcf 1 weight 4
+  edges 3-7 7-10 3-6 6-10
+prototype 2 urf 2 rcf 2 weight 4
+  edges 3-11 1-11 1-6 3-6
+prototype 3 urf 3 rcf 3 weight 4
+  edges 2-4 3-6 4-6 2-3
+prototype 4 urf 4 rcf 4 weight 5
+  edges 3-7 3-11 1-5 1-11 5-7
+prototype 5 urf 4 rcf 5 weight 5
+  edges 3-7 1-5 1-6 3-6 5-7
+prototype 6 urf 5 rcf 6 weight 7
+  edges 3-7 2-4 4-9 0-8 0-7 8-9 2-3
+SSSR 6
+cycle 0 urf 0 rcf 0 weight 3
+  edges 1-6 4-6 1-4
+cycle 1 urf 1 rcf 1 weight 4
+  edges 3-7 7-10 3-6 6-10
+cycle 2 urf 2 rcf 2 weight 4
+  edges 3-11 1-11 1-6 3-6
+cycle 3 urf 3 rcf 3 weight 4
+  edges 2-4 3-6 4-6 2-3
+cycle 4 urf 4 rcf 4 weight 5
+  edges 3-7 3-11 1-5 1-11 5-7
+cycle 5 urf 5 rcf 6 weight 7
+  edges 3-7 2-4 4-9 0-8 0-7 8-9 2-3

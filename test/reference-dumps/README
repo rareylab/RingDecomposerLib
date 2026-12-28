@@ -1,0 +1,35 @@
+These files contain the expected output of
+
+    Test_static dump <file>.dimacs
+
+for each graph in the parent directory.
+
+They record the exact results of the library: not only
+which URFs, RCFs, prototypes and SSSR are calculated, but
+also their order and numbering, the order of their nodes
+and edges and the direction of the edges. Nothing is sorted
+for the comparison. The results must be the same on all
+platforms (operating system, compiler, C library).
+
+The tests dump_<file> (part of ctest, so they run on all
+platforms in the CI) compare the current results to these
+files and show the differences.
+
+A difference does not mean that the results are wrong.
+There can be several correct results, e.g. a different SSSR
+or a different order. Whether the results are correct is
+checked by the tests test_<file> (Test_static validate).
+
+The results may change if this is intended. Then set new
+references and commit them together with the change:
+
+    cmake --build <build directory> --target update_reference_dumps
+    git diff test/reference-dumps
+
+Check that the differences are the expected ones. If a
+change is not supposed to modify the results, don't update
+the references but fix the change. The same applies if the
+results differ on some platforms only.
+
+For a new .dimacs file, run cmake again first and then
+create its reference with the same target.

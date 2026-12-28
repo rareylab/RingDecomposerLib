@@ -81,7 +81,8 @@
  * input file is 1-based). Nothing is sorted: a different order of the
  * results or a different direction of an edge is a difference as well.
  * The order can depend on the `qsort` of the C library for families of
- * equal weight, so create both outputs on the same platform.
+ * equal weight. The expected output for the graphs in `test` is in
+ * `test/reference-dumps`, see the `README` there.
  *
  *
  * File format
