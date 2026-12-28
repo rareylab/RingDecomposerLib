@@ -18,11 +18,18 @@
  * J. Chem. Inf. Model., 2017, 57 (2), pp 122-126
  */
 
+#include <float.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "RDLdataStruct.h"
 #include "TestDump.h"
+
+/*
+ * TODO: use RDL_INVALID_RC_COUNT. With MSVC, constants of the DLL can't be
+ * linked, because RDL_API is always dllexport and never dllimport.
+ */
+#define RDL_DUMP_INVALID_RC_COUNT DBL_MAX
 
 /*
  * Nodes and edges are deliberately not sorted: any change of the results,
@@ -60,7 +67,7 @@ static void RDL_dump_cycle(const char* name, unsigned number, const RDL_cycle* c
 /* the number of relevant cycles can be too large for a double */
 static void RDL_dump_nof_rc(double nof_rc)
 {
-  if (nof_rc == RDL_INVALID_RC_COUNT) {
+  if (nof_rc == RDL_DUMP_INVALID_RC_COUNT) {
     printf(" cycles overflow\n");
   }
   else {
