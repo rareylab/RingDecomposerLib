@@ -135,6 +135,7 @@ static void RDL_addOdd(unsigned r, unsigned y, unsigned z,
     new->mark = 0;
     new->prototype = RDL_findPrototype(r, y, z, UINT_MAX, gra, spi);
     new->weight = spi->dist[r][y] + spi->dist[r][z] + 1;
+    new->number = rc->nofFams;
     rc->fams[rc->nofFams++] = new;
   }
 }
@@ -158,6 +159,7 @@ static void RDL_addEven(unsigned r, unsigned y, unsigned x,
     new->mark = 0;
     new->prototype = RDL_findPrototype(r, y, z, x, gra, spi);
     new->weight = spi->dist[r][y] + spi->dist[r][z] + 2;
+    new->number = rc->nofFams;
     rc->fams[rc->nofFams++] = new;
   }
 }
@@ -221,17 +223,22 @@ static void RDL_vismara(RDL_cfURF *rc, RDL_graph *gra, RDL_sPathInfo *spi)
   free(evenCand);
 }
 
+/**
+ * Compare by weight. `qsort` is not stable in general, so use the order of
+ * discovery for equal weights: the results must not depend on the C library.
+ */
 static int RDL_cycleFamsComp(const void *cf1, const void *cf2)
 {
-    if((*((RDL_cfam **)cf1))->weight < (*((RDL_cfam **)cf2))->weight)
-    {
-        return -1;
-    }
-    else if((*((RDL_cfam **)cf1))->weight > (*((RDL_cfam **)cf2))->weight)
-    {
-        return 1;
-    }
-    else return 0;
+  const RDL_cfam *fam1 = *((RDL_cfam **)cf1);
+  const RDL_cfam *fam2 = *((RDL_cfam **)cf2);
+
+  if (fam1->weight != fam2->weight) {
+    return fam1->weight < fam2->weight ? -1 : 1;
+  }
+  if (fam1->number != fam2->number) {
+    return fam1->number < fam2->number ? -1 : 1;
+  }
+  return 0;
 }
 
 RDL_cfURF *RDL_findCycleFams(RDL_graph *gra, RDL_sPathInfo *spi)

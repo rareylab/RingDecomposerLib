@@ -80,9 +80,8 @@
  * number can be exponential. Nodes are 0-based as in the library (the
  * input file is 1-based). Nothing is sorted: a different order of the
  * results or a different direction of an edge is a difference as well.
- * The order can depend on the `qsort` of the C library for families of
- * equal weight. The expected output for the graphs in `test` is in
- * `test/reference-dumps`, see the `README` there.
+ * The output is the same on all platforms. The expected output for the graphs
+ * in `test` is in `test/reference-dumps`, see the `README` there.
  *
  *
  * File format
