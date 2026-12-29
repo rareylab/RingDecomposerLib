@@ -30,11 +30,12 @@ struct RDL_cfam {
   unsigned r, p, q, x; /*vertices defining a cf as in Vismara's definition*/
   char *prototype; /*prototype vector {0,1}^m*/
   int mark; /*mark CF as relevant*/
+  unsigned number; /*order of discovery, tie-breaker for sorting CFs of equal weight*/
 };
 
 /** contains the Cycle Families */
 struct RDL_cfURF {
-  RDL_cfam **fams; /*array of CFs sorted by weight*/
+  RDL_cfam **fams; /*array of CFs sorted by weight and order of discovery*/
   unsigned nofFams; /*number of cycle families*/
   unsigned alloced; /*space for the cycle families*/
 };
