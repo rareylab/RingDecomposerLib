@@ -21,9 +21,10 @@
 /**
  * @file
  *
- * @brief Demo and validation tool for the RingDecomposerLib library
+ * @brief Demo, validation and dump tool for the RingDecomposerLib library
  *
- * This tool can be used for demo output and for testing/validation.
+ * This tool can be used for demo output, for testing/validation and for
+ * comparing the calculation results of different versions of the library.
  *
  * Demo output
  * -----------
@@ -60,6 +61,29 @@
  * in seconds for the exponential URF validation and the SSSR validation algorithm.
  * (Timeouts are failures!)
  *
+ * Dump
+ * ----
+ * Start the tool with
+ *
+ *     Test dump <filename>
+ *
+ * The program will write the calculation results to `stdout`. Compare it
+ * to the output of another version of the library with `diff` to find out
+ * if the results changed, even if both are valid (e.g. a different, but
+ * also correct SSSR):
+ *
+ * - URFs: weight, number of relevant cycles, nodes and edges
+ * - RCFs: the same and the URF
+ * - RCF prototypes and SSSR: URF, RCF, weight and edges of each cycle
+ *
+ * The relevant cycles are only counted and not listed, because their
+ * number can be exponential. Nodes are 0-based as in the library (the
+ * input file is 1-based). Nothing is sorted: a different order of the
+ * results or a different direction of an edge is a difference as well.
+ * The output is the same on all platforms. The expected output for the graphs
+ * in `test` is in `test/reference-dumps`, see the `README` there.
+ *
+ *
  * File format
  * ------------
  *
@@ -93,6 +117,7 @@
 
 #include "RDLtesting.h"
 #include "TestDemo.h"
+#include "TestDump.h"
 #include "TestValidate.h"
 
 /** @private */
@@ -109,7 +134,9 @@ int main(int argc, char **argv)
   if (argc < 2) {
     fprintf(stderr, "usage: %s mode filename [timeout=-1]\nwith mode 'demo' "
         "for demo output of URF calculations\n"
-        "or\nwith mode 'validate' for testing/validation\n", argv[0]);
+        "or\nwith mode 'validate' for testing/validation\n"
+        "or\nwith mode 'dump' for output of the results to compare with diff\n",
+        argv[0]);
     return EXIT_FAILURE;
   }
 
@@ -118,6 +145,12 @@ int main(int argc, char **argv)
   if (!strcmp(mode, "demo")) {
     if (argc < 3) {
       fprintf(stderr, "usage: %s demo filename\n", argv[0]);
+      return EXIT_FAILURE;
+    }
+  }
+  else if (!strcmp(mode, "dump")) {
+    if (argc < 3) {
+      fprintf(stderr, "usage: %s dump filename\n", argv[0]);
       return EXIT_FAILURE;
     }
   }
@@ -135,7 +168,7 @@ int main(int argc, char **argv)
     }
   }
   else {
-    fprintf(stderr, "invalid mode '%s', allowed are 'demo' and 'validate'\n", mode);
+    fprintf(stderr, "invalid mode '%s', allowed are 'demo', 'validate' and 'dump'\n", mode);
     return EXIT_FAILURE;
   }
 
@@ -166,6 +199,10 @@ int main(int argc, char **argv)
 
   if (!strcmp(mode, "demo")) {
     RDL_demo_output(data);
+    return_code = EXIT_SUCCESS;
+  }
+  else if (!strcmp(mode, "dump")) {
+    RDL_dump_output(data);
     return_code = EXIT_SUCCESS;
   }
   else if (!strcmp(mode, "validate")) {

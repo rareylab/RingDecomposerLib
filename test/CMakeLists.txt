@@ -5,6 +5,23 @@ foreach(filename ${files})
              COMMAND "${STATIC_TEST}" "validate" "${filename}" "200")
 endforeach()
 
+# compare the exact calculation results to the references
+# (see reference-dumps/README)
+set(DUMP_SCRIPT "${TEST_DIR}/reference-dumps/dump.cmake")
+foreach(filename ${files})
+    get_filename_component(tname "${filename}" NAME_WE)
+    add_test(NAME "dump_${tname}"
+             COMMAND "${CMAKE_COMMAND}" "-DTEST_TOOL=$<TARGET_FILE:${STATIC_TEST}>"
+             "-DINPUT=${filename}" "-DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/dumps"
+             -P "${DUMP_SCRIPT}")
+endforeach()
+
+# overwrite the references with the current results
+add_custom_target(update_reference_dumps
+    COMMAND "${CMAKE_COMMAND}" "-DTEST_TOOL=$<TARGET_FILE:${STATIC_TEST}>"
+            "-DUPDATE_FROM=${TEST_DIR}" -P "${DUMP_SCRIPT}"
+    DEPENDS "${STATIC_TEST}" VERBATIM)
+
 if(BUILD_MINIMAL_EXAMPLE)
     add_test(NAME "test_minimal_static" WORKING_DIRECTORY "${TEST_DIR}"
             COMMAND "${STATIC_MINIMALEXAMPLE}")
