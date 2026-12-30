@@ -21,21 +21,43 @@
 #ifndef RDL_INFO_H
 #define RDL_INFO_H
 
+#include <stddef.h>
+
 #include "RDLforward.h"
 #include "RingDecomposerLib.h"
 
 struct RDL_URFinfo {
   unsigned nofWeights; /*number of different weights of cycle families occuring*/
   unsigned *nofProtos; /*array storing the number of prototypes for each weight*/
-  char ***URFrel; /*array of 2D-matrices. For each weight that a CF can have
-                  there is a matrix that stores 1 at position [i,j] if RCFs i
-                  and j (of this particular weight) are URF-related and 0
-                  otherwise.*/
+  unsigned char ***URFrel; /*array of 2D bit matrices. For each weight that a CF
+                  can have there is a matrix that stores 1 at position [i,j] if
+                  RCFs i and j (of this particular weight) are URF-related and 0
+                  otherwise. Each row is a bitset, use the RDL_URFREL_* macros.*/
   unsigned nofURFs; /*number of URFs*/
   RDL_cfam ***URFs; /*array of tuples of RCFs that belong to the same URF*/
   unsigned *nofCFsPerURF; /*array that stores the number of RCFs that belong to each
                      URF*/
 };
+
+/** number of bytes of a row of the URF relation bit matrix */
+#define RDL_URFREL_ROW_SIZE(nofProtos) (((size_t)(nofProtos) + 7) / 8)
+
+/** tests if prototypes i and j of weight index w are URF-related (0 or 1) */
+#define RDL_URFREL_GET(uInfo, w, i, j) \
+  (((uInfo)->URFrel[w][i][(j) / 8] >> ((j) % 8)) & 1)
+
+/** marks prototypes i and j of weight index w as URF-related (only [i,j]) */
+#define RDL_URFREL_SET(uInfo, w, i, j) \
+  ((uInfo)->URFrel[w][i][(j) / 8] |= (unsigned char)(1u << ((j) % 8)))
+
+/** marks prototypes i and j of weight index w as not URF-related (only [i,j]) */
+#define RDL_URFREL_CLEAR(uInfo, w, i, j) \
+  ((uInfo)->URFrel[w][i][(j) / 8] &= (unsigned char)~(1u << ((j) % 8)))
+
+/** returns the smallest index >= start of a prototype that is URF-related to
+the one with the given row of the bit matrix, or nofProtos if there is none.
+Skips empty bytes: the rows of large matrices are almost empty. */
+unsigned RDL_nextURFrelated(const unsigned char *row, unsigned start, unsigned nofProtos);
 
 /** deletes the URFinfo */
 void RDL_deleteURFInfo(RDL_URFinfo *);
